@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta name="plo-shell" content="PLO-PWA-2.0.0-beta.10-pwa.1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; worker-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'none'">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d2b33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="PLO">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png" type="image/png">
+<title>PLO 研究记录器</title>
+<style>
+:root{
+  --ink:#17213b;--ink2:#253455;--accent:#d94764;--accent2:#e75c74;
+  --bg:#f3f5f9;--card:#fff;--line:#dfe4ed;--muted:#657087;--soft:#eef3fb;
+  --ok:#147d64;--warn:#a66706;--bad:#b82f48;--shadow:0 8px 28px rgba(27,39,70,.08);
+}
+*{box-sizing:border-box}
+html{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC",Arial,sans-serif}
+body{margin:0;min-height:100vh;padding-bottom:88px;background:linear-gradient(180deg,#edf1f8 0,#f7f8fb 210px,#f3f5f9 100%)}
+button,input,select,textarea{font:inherit}
+button{touch-action:manipulation}
+.topbar{position:sticky;top:0;z-index:50;background:rgba(23,33,59,.97);color:#fff;padding:14px max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));box-shadow:0 3px 18px rgba(17,25,48,.2)}
+.toprow{max-width:760px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.02em}.brand p{font-size:11px;opacity:.72;margin:3px 0 0}
+.save-state{font-size:11px;padding:6px 9px;border-radius:999px;background:rgba(255,255,255,.11);white-space:nowrap}.save-state.saving{color:#ffe7a6}.save-state.saved{color:#b9f1df}.save-state.error{color:#ffc5ce}
+.date-strip{max-width:760px;margin:10px auto 0;display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:8px}
+.date-strip label{font-size:10px;opacity:.68;display:block;margin-bottom:3px}.date-strip input,.date-strip .day-box{width:100%;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(255,255,255,.08);color:#fff;padding:8px 10px;font-size:14px}.date-strip input{color-scheme:dark}.day-box strong{font-size:14px}.day-box span{font-size:10px;opacity:.65;margin-left:4px}
+.progress{max-width:760px;margin:9px auto 0;height:5px;border-radius:8px;background:rgba(255,255,255,.13);overflow:hidden}.progress>div{height:100%;width:0;background:linear-gradient(90deg,#ec6680,#ffd096);transition:width .25s}
+.main{max-width:760px;margin:0 auto;padding:14px 14px 28px}
+.tab{display:none}.tab.active{display:block}
+.notice{background:#fff9e8;border:1px solid #ead79a;color:#77530b;border-radius:12px;padding:11px 13px;font-size:12px;line-height:1.55;margin-bottom:12px}
+.notice.info{background:#edf5ff;border-color:#cbdff6;color:#33567d}.notice.bad{background:#fff0f2;border-color:#f2c6ce;color:#8d2639}
+details.section{background:var(--card);border:1px solid rgba(219,225,235,.9);border-radius:15px;margin:0 0 12px;box-shadow:var(--shadow);overflow:hidden}
+details.section>summary{list-style:none;cursor:pointer;padding:15px 16px;display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;user-select:none}details.section>summary::-webkit-details-marker{display:none}
+.mod{width:31px;height:31px;border-radius:9px;background:var(--ink);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;flex:none}.section-title{flex:1}.timing{font-size:10px;color:var(--muted);font-weight:500}.chev{color:#9ba4b6;transition:transform .2s}details[open] .chev{transform:rotate(180deg)}
+.section-body{padding:0 16px 17px;border-top:1px solid #edf0f5}.section-intro{font-size:12px;line-height:1.6;color:var(--muted);background:#f7f9fc;border-radius:10px;padding:10px 11px;margin:13px 0}
+.tpl{font-size:11px;line-height:1.55;color:#4a5568;background:#f4f7f2;border-left:3px solid #8fb27a;padding:8px 10px;margin-top:7px;border-radius:0 9px 9px 0}.v12-tag{font-size:10px;color:#5b7f45;border:1px solid #b7d1a6;border-radius:6px;padding:0 5px;margin-left:6px;font-weight:500}.v12-group{border-top:1px dashed #c9d6c0;margin-top:14px;padding-top:4px}body.wake-card #dailyForm > details.section:not([data-module="m2"]){display:none}body.wake-card #recordProtocolNote,body.wake-card #rescuePanel,body.wake-card #pwaStatus,body.wake-card #phoneHelp,body.wake-card #tabDaily > .notice.info{display:none}
+.guess-box{background:#f4f7f2;border:1px solid #c9d6c0;border-radius:12px;padding:10px 12px;margin:4px 0 10px;font-size:13px;line-height:1.55}.guess-box .guess-q{font-size:11px;color:#5b6b52}.guess-box .guess-meta{font-size:11px;color:#7a8572;margin-left:6px}
+.field{margin:14px 0}.field-label{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:13px;font-weight:650;margin-bottom:7px}.field-label .optional,.hint{font-size:10px;color:#8a94a7;font-weight:400;line-height:1.45}
+input[type=text],input[type=number],input[type=date],input[type=datetime-local],select,textarea{width:100%;border:1px solid #d7dde8;border-radius:10px;background:#fbfcfe;color:var(--ink);padding:11px 12px;min-height:44px;outline:none;transition:.15s}textarea{min-height:67px;resize:vertical;line-height:1.5}input:focus,select:focus,textarea:focus{border-color:#7081ad;box-shadow:0 0 0 3px rgba(61,83,137,.09);background:#fff}input:disabled,select:disabled,textarea:disabled{background:#f1f3f6;color:#959cab}
+.time-input{font-variant-numeric:tabular-nums;text-align:center;letter-spacing:.04em}.time-input.time-invalid{border-color:var(--bad);background:#fff4f6;box-shadow:0 0 0 3px rgba(184,47,72,.08)}.time-help{margin-top:6px;text-align:right}
+.row{display:flex;gap:8px;align-items:center}.row>*{min-width:0}.grow{flex:1}.w110{width:110px}.w95{width:95px}.sep{color:#8b94a6;font-size:12px}
+.choice{display:flex;flex-wrap:wrap;gap:7px}.choice label{position:relative}.choice input{position:absolute;opacity:0;pointer-events:none}.choice span{min-height:39px;padding:8px 12px;border:1px solid #d8dee8;border-radius:999px;background:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;color:#46526b;transition:.15s;cursor:pointer}.choice input:checked+span{background:var(--ink);border-color:var(--ink);color:#fff;box-shadow:0 4px 12px rgba(23,33,59,.15)}.choice input:focus-visible+span{outline:3px solid rgba(75,103,174,.3)}.choice .na input:checked+span{background:#687386;border-color:#687386}.choice .danger input:checked+span{background:var(--bad);border-color:var(--bad)}
+.scale-choice{display:grid;grid-template-columns:repeat(var(--cols,5),minmax(38px,1fr));gap:6px}.scale-choice label{position:relative}.scale-choice input{position:absolute;opacity:0}.scale-choice span{height:42px;border:1px solid #d8dee8;border-radius:10px;display:flex;align-items:center;justify-content:center;background:#fff;color:#44506a;cursor:pointer}.scale-choice input:checked+span{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:700}.scale-anchors{display:flex;justify-content:space-between;gap:12px;font-size:10px;color:#8d96a6;margin-top:5px}
+.scale-choice[style*="--cols:9"]{grid-template-columns:repeat(9,minmax(28px,1fr));gap:4px}
+.anchor{font-size:11px;line-height:1.55;color:#435d7d;background:#edf5ff;border-left:3px solid #6f9dd1;padding:9px 10px;margin-top:7px;border-radius:0 9px 9px 0}.anchor strong{color:#31557d}
+.repeat-list{display:flex;flex-direction:column;gap:9px}.repeat-card{background:#f8f9fc;border:1px solid #e1e5ec;border-radius:11px;padding:10px}.repeat-grid{display:grid;grid-template-columns:112px minmax(0,1fr) 22px minmax(0,1fr);gap:7px;align-items:center}.repeat-card .subrow{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:7px}.icon-btn{border:0;background:#ffecef;color:var(--bad);width:34px;height:34px;border-radius:9px;font-size:18px;cursor:pointer}.small-btn{border:1px solid #cfd6e2;background:#fff;color:#32415f;border-radius:9px;padding:9px 11px;font-size:12px;cursor:pointer}.small-btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}.small-btn.accent{background:var(--accent);color:#fff;border-color:var(--accent)}
+.derived{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.metric{background:#f3f6fb;border-radius:10px;padding:10px}.metric .v{font-size:18px;font-weight:750}.metric .k{font-size:10px;color:var(--muted);margin-top:2px}
+.mood-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.mood-item{border:1px solid #e1e5ec;background:#fafbfd;border-radius:11px;padding:10px}.mood-name{font-weight:700;font-size:13px}.mood-desc{color:#818b9e;font-size:10px;margin:3px 0 7px}.mood-item .scale-choice{gap:4px}.mood-item .scale-choice span{height:34px;border-radius:8px;font-size:12px}
+.auto-value{border:1px dashed #b9c4d6;border-radius:10px;background:#f5f7fb;padding:11px 12px;font-size:13px;color:#47546e}.auto-value strong{color:var(--ink)}
+.validation{display:none;margin:12px 0;border-radius:12px;padding:12px 13px;font-size:12px;line-height:1.55}.validation.show{display:block}.validation.error{background:#fff0f2;color:#8f2b40;border:1px solid #f0c0c9}.validation.warning{background:#fff8e8;color:#7c570f;border:1px solid #ecd79b}.validation ul{margin:6px 0 0 18px;padding:0}
+.action-row{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}.btn{border:0;border-radius:12px;padding:13px 14px;font-size:14px;font-weight:700;cursor:pointer;background:var(--ink);color:#fff;min-height:47px}.btn.accent{background:var(--accent)}.btn.outline{background:#fff;color:var(--ink);border:1px solid #cdd5e2}.btn.ghost{background:#e9edf4;color:#40506e}.btn.danger{background:#fff0f2;color:var(--bad);border:1px solid #edbec8}.btn:disabled{opacity:.45;cursor:not-allowed}
+.panel{background:#fff;border:1px solid #dfe4ed;border-radius:15px;padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}.panel h2{font-size:16px;margin:0 0 5px}.panel h3{font-size:14px;margin:0 0 10px}.panel p{font-size:12px;line-height:1.6;color:var(--muted);margin:5px 0 12px}
+.history-list{display:flex;flex-direction:column;gap:8px}.history-item{display:flex;align-items:center;gap:10px;border:1px solid #e0e5ee;border-radius:11px;padding:10px;background:#fff}.history-main{flex:1;min-width:0}.history-title{font-size:13px;font-weight:700}.history-meta{font-size:10px;color:#818b9d;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tag{font-size:10px;padding:4px 7px;border-radius:999px;background:#edf1f7;color:#526078}.tag.ok{background:#e5f5ef;color:#13725c}.tag.warn{background:#fff1d5;color:#8d620e}
+.empty{padding:20px;text-align:center;color:#929bad;font-size:12px;border:1px dashed #d8dee8;border-radius:11px}
+.codebox{background:#111a2c;color:#cde7d9;border-radius:11px;padding:12px;font:11px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;max-height:330px;overflow:auto;word-break:break-word}
+.bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(255,255,255,.97);border-top:1px solid #dfe4ed;padding:7px max(8px,env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));display:grid;grid-template-columns:repeat(4,1fr);box-shadow:0 -5px 20px rgba(30,42,70,.07)}.nav-btn{border:0;background:transparent;color:#768197;padding:6px 2px;font-size:10px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}.nav-btn b{font-size:19px;line-height:1}.nav-btn.active{color:var(--accent);font-weight:700}
+.toast{position:fixed;left:50%;bottom:92px;z-index:200;transform:translate(-50%,20px);opacity:0;background:#17213b;color:#fff;border-radius:999px;padding:10px 15px;font-size:12px;transition:.2s;pointer-events:none;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}.toast.show{opacity:1;transform:translate(-50%,0)}
+dialog{border:0;border-radius:16px;padding:0;max-width:min(560px,92vw);width:100%;box-shadow:0 22px 80px rgba(0,0,0,.3)}dialog::backdrop{background:rgba(14,20,35,.55)}.dialog-body{padding:18px}.dialog-body h3{margin:0 0 10px}.dialog-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}.dialog-actions .btn{min-height:40px;padding:9px 12px}
+.cog-overlay{display:none;position:fixed;inset:0;z-index:500;background:#263238;color:#eceff1;align-items:center;justify-content:center;padding:18px}.cog-overlay.show{display:flex}.cog-card{width:100%;max-width:500px;background:#37474f;border-radius:18px;padding:25px 20px;box-shadow:0 8px 35px rgba(0,0,0,.35)}.cog-word,.cog-fix{font-family:Georgia,serif;font-size:45px;font-weight:700;min-height:145px;display:flex;align-items:center;justify-content:center;text-align:center}.cog-fix{color:#78909c}.cog-answers{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cog-answers button{border:0;border-radius:13px;padding:20px 8px;font-size:18px;font-weight:750}.cog-no{background:#ef9a9a;color:#4e342e}.cog-yes{background:#a5d6a7;color:#1b5e20}.cog-progress{text-align:center;color:#90a4ae;font-size:12px;margin-top:13px}.cog-abort{display:block;margin:18px auto 0;border:0;background:transparent;color:#90a4ae;font-size:11px;text-decoration:underline}.cog-title{text-align:center;font-size:14px;color:#b0bec5;margin-bottom:3px}.cog-note{text-align:center;font-size:11px;color:#78909c;margin-bottom:8px}
+.hidden{display:none!important}
+@media(max-width:560px){.main{padding-left:10px;padding-right:10px}.section-body{padding-left:13px;padding-right:13px}.mood-grid{grid-template-columns:1fr}.repeat-grid{grid-template-columns:1fr 22px 1fr}.repeat-grid .subject{grid-column:1/-1}.nap-row .repeat-grid{grid-template-columns:80px minmax(0,1fr) 12px minmax(0,1fr)}.repeat-card .subrow{grid-template-columns:1fr}.action-row{grid-template-columns:1fr}.derived{grid-template-columns:1fr 1fr}.timing{display:none}}
+@media(max-width:365px){.scale-choice[style*="--cols:9"] span{font-size:12px;height:38px}.date-strip{grid-template-columns:minmax(0,1fr) 78px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+/* Mobile input and dialog fit only; no measurement changes. */
+input[type=text],input[type=number],input[type=date],input[type=datetime-local],select,textarea{font-size:16px}
+dialog{max-height:calc(100dvh - 32px);overflow:auto}
+@media(max-width:365px){.scale-choice[style*="--cols:9"]{grid-template-columns:repeat(9,minmax(0,1fr));gap:3px}.section-body{padding-left:9px;padding-right:9px}}
+
+/* Mobile header layout. */
+.topbar{position:static;top:auto;z-index:auto;padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:9px}
+.toprow{flex-wrap:wrap;align-items:flex-start;gap:8px}
+.brand h1{font-size:16px}.brand p{font-size:10px;line-height:1.35}
+.brand{min-width:0;flex:1 1 170px}.brand h1{overflow-wrap:anywhere}
+.save-state{white-space:normal;overflow-wrap:anywhere;max-width:100%;line-height:1.4}
+.date-strip{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.research-date-field{min-width:0;max-width:100%;width:100%}
+.date-strip input[type=date]{display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:44px;min-height:44px;padding:7px 10px;font-size:16px;appearance:none;-webkit-appearance:none;background:#fff;color:var(--ink);color-scheme:light;overflow:hidden}
+.date-strip input[type=date]::-webkit-date-and-time-value{min-width:0;max-width:100%;text-align:left}
+.date-strip input[type=date]::-webkit-datetime-edit{min-width:0;max-width:100%;padding:0}
+.sequence-controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px;min-width:0}
+.day-summary{display:flex;align-items:center;gap:9px;min-width:0}.day-summary label{margin:0;opacity:.8;font-size:12px}
+.date-strip .day-box{width:auto;min-width:70px;min-height:44px;display:flex;align-items:center;justify-content:center;padding:7px 10px}.day-box strong{font-size:16px}
+.sequence-controls .small-btn{min-height:44px;max-width:100%;white-space:normal}
+.day-number-source{font-size:11px;line-height:1.4;opacity:.8;overflow-wrap:anywhere}
+
+/* Phone scrolling, safe areas and touch targets; no measurement definitions change. */
+html{scroll-padding-bottom:110px}body{padding-bottom:calc(98px + env(safe-area-inset-bottom,0px))}
+.main{padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}
+input,select,textarea{scroll-margin-block:88px;max-width:100%}.choice span,.scale-choice span,.mood-item .scale-choice span{min-height:44px;height:auto}
+.icon-btn{width:44px;height:44px;flex-shrink:0}.small-btn,.nav-btn,.cog-abort,.dialog-actions .btn{min-height:44px}
+.bottom-nav{padding-bottom:calc(7px + env(safe-area-inset-bottom,0px))}.cog-overlay{padding:max(18px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(18px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));overflow:auto}.cog-card{max-height:100%;overflow:auto}
+#pwaStatus{font-size:11px;padding:9px 12px}#pwaStatus span{display:block}#pwaUpdateNotice{margin-top:7px;font-weight:650}#phoneHelp summary{min-height:44px;cursor:pointer;font-size:13px}
+dialog{max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px)}.toast{white-space:normal;line-height:1.5}
+@media(max-width:600px) and (max-height:500px){.cog-word,.cog-fix{min-height:80px;font-size:36px}.cog-card{padding:12px}.cog-answers button{min-height:50px;padding:12px}.cog-abort{margin:6px auto 0}}
+@media(max-width:560px){.scale-choice[style*="--cols:9"]{grid-template-columns:repeat(5,minmax(44px,1fr));gap:6px}.scale-choice[style*="--cols:9"] span{min-height:44px;height:auto}}
+
+/* ==== v1.4 视觉层：纸与墨。只改外观，不改任何题目、字段与编码。 ==== */
+:root{
+  --ink:#1d2b33;--ink2:#33434d;--accent:#b4553a;--accent2:#c8664a;
+  --bg:#f4f1ea;--card:#fffdf8;--line:#e6dfd3;--line2:#d9d0c2;--muted:#6b7479;--soft:#f2ede4;
+  --sage:#5f7d63;--sage-soft:#edf1ea;--ok:#3c7a58;--warn:#94650f;--bad:#a83a3a;
+  --shadow:0 1px 2px rgba(29,43,51,.04),0 8px 24px rgba(29,43,51,.06);
+}
+html{background:var(--bg);color:var(--ink)}
+body{background:linear-gradient(180deg,#ece6db 0,#f4f1ea 240px,#f4f1ea 100%)}
+.topbar{background:linear-gradient(160deg,#1d2b33 0%,#26404a 100%);box-shadow:0 6px 24px rgba(20,32,38,.18)}
+.brand h1{letter-spacing:.06em}
+.save-state{background:rgba(255,255,255,.1)}
+.progress{background:rgba(255,255,255,.12)}
+.progress>div{background:linear-gradient(90deg,#d07a5a,#e9b46c)}
+.notice{background:#fbf5e6;border-color:#eadcb6;color:#6c5315;border-radius:14px}
+.notice.info{background:#eef2f3;border-color:#d8e1e4;color:#3d5463}
+.notice.bad{background:#fbeeed;border-color:#efcfcc;color:#8a2f2f}
+.guess-box{background:var(--sage-soft);border-color:#d3ddcf;border-radius:14px}
+.guess-box .guess-q{color:#56685a}
+
+details.section,.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+details.section{margin-bottom:14px}
+details.section>summary{padding:16px 16px 15px;font-size:16px;letter-spacing:.01em;gap:11px}
+.section-title{font-weight:700}
+.timing{background:var(--soft);color:var(--muted);padding:3px 9px;border-radius:999px;font-size:10px}
+.chev{color:#a59e92}
+.section-body{border-top:1px solid var(--line);padding-top:2px}
+.section-intro{background:var(--soft);color:#59625f;border-radius:12px;padding:11px 12px}
+.mod{width:34px;height:34px;border-radius:11px;background:#e6ebee;color:#2d3e48;font-weight:800;letter-spacing:.03em}
+details[data-module="m2"] .mod{background:#e5e7f2;color:#34406f}
+details[data-module="m3"] .mod{background:#ecebea;color:#6b6762}
+details[data-module="m4"] .mod{background:#f6e4db;color:#8c3f28}
+details[data-module="m5"] .mod{background:#f5e4e7;color:#87404f}
+details[data-module="m6"] .mod{background:#ecebdc;color:#5c5a2e}
+details[data-module="m7"] .mod{background:#dfedea;color:#2c5f5a}
+details[data-module="m8"] .mod{background:#f2e9d8;color:#6f5a2c}
+
+.field{margin:16px 0}
+.field-label{font-size:14px;color:var(--ink);font-weight:650;flex-wrap:wrap;row-gap:2px}
+.v12-tag{white-space:nowrap}
+.field-label .optional,.hint{color:#8a8f8c}
+input[type=text],input[type=number],input[type=date],input[type=datetime-local],select,textarea{border:1px solid var(--line2);background:#fffefb;border-radius:12px;color:var(--ink)}
+input:focus,select:focus,textarea:focus{border-color:#7d8f98;box-shadow:0 0 0 3px rgba(29,43,51,.08);background:#fff}
+input:disabled,select:disabled,textarea:disabled{background:#f1eee8;color:#9a9890}
+.choice span{border-color:var(--line2);background:#fffefb;color:#3d4a52;font-size:13px}
+.choice input:checked+span,.scale-choice input:checked+span{background:var(--ink);border-color:var(--ink);color:#fff;box-shadow:0 4px 12px rgba(29,43,51,.16)}
+.choice .na input:checked+span{background:#6d767b;border-color:#6d767b}
+.scale-choice span{border-color:var(--line2);background:#fffefb;color:#3d4a52;border-radius:12px}
+.scale-choice input:disabled+span,.choice input:disabled+span{opacity:.42}
+.scale-anchors{color:#8f948f}
+.tpl{background:var(--sage-soft);border-left:3px solid #a7bba3;color:#4f5c51;border-radius:0 11px 11px 0}
+.anchor{background:#edf1f3;border-left-color:#8ea4b2;color:#3e5566;border-radius:0 11px 11px 0}
+.v12-tag{color:#5f7d63;border-color:#c9d6c6;background:#f4f7f2}
+.v12-group{border-top-color:#d8d0c2}
+.auto-value{border-color:var(--line2);background:var(--soft);color:#4a555b;border-radius:12px}
+.metric{background:var(--soft);border-radius:12px}.metric .v{font-variant-numeric:tabular-nums;letter-spacing:.01em}.metric .k{color:var(--muted)}
+.repeat-card{background:#faf7f1;border-color:var(--line);border-radius:14px}
+.mood-item{background:#fcfaf5;border-color:var(--line);border-radius:14px}
+.btn{border-radius:14px;background:var(--ink)}
+.btn.accent{background:var(--accent)}
+.btn.outline{background:#fffefb;border-color:var(--line2);color:var(--ink)}
+.btn.ghost{background:var(--soft);color:var(--ink2)}
+.small-btn{border-color:var(--line2);background:#fffefb;color:var(--ink2);border-radius:11px}
+.small-btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.validation.error{background:#fbeeed;color:#8a2f2f;border-color:#efcfcc}
+.validation.warning{background:#fbf3df;color:#6f5210;border-color:#ead79e}
+.history-item{border-color:var(--line);background:#fffefb;border-radius:13px}
+.codebox{background:#1d2b33;color:#d8e6dc}
+.bottom-nav{background:rgba(255,253,248,.94);border-top-color:var(--line);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.nav-btn{color:#87877f}.nav-btn.active{color:var(--accent)}
+.toast{background:var(--ink)}
+dialog{border-radius:20px;background:var(--card);color:var(--ink)}
+
+/* ==== v1.4 组件 ==== */
+.seg-panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin:2px 0 14px;box-shadow:var(--shadow)}
+.seg-start{width:100%;font-size:15px;letter-spacing:.02em}
+.seg-sub{font-size:12px;color:var(--muted);line-height:1.6;margin-top:8px}
+.seg-live{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:650;min-width:0}
+.seg-live span:not(.seg-dot){min-width:0;overflow-wrap:anywhere}
+.seg-live strong{margin-left:auto;font-size:26px;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.seg-dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(180,85,58,.18);animation:segpulse 1.8s ease-in-out infinite}
+@keyframes segpulse{50%{box-shadow:0 0 0 8px rgba(180,85,58,.05)}}
+#segmentRunning .btn{width:100%;margin-top:12px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chips.grid{display:grid;grid-template-columns:repeat(var(--cols,7),minmax(0,1fr));gap:6px}
+.chips.list{display:grid;gap:6px}
+.chip{min-height:44px;border:1px solid var(--line2);border-radius:12px;background:#fffefb;color:#3d4a52;font-size:14px;padding:8px 12px;cursor:pointer;transition:background .15s,border-color .15s}
+.chips.grid .chip{padding:8px 0;font-variant-numeric:tabular-nums}
+.chips.list .chip{text-align:left;padding:10px 12px}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:700}
+.chip.na{color:#7a7f7c}.chip.na.on{background:#6d767b;border-color:#6d767b;color:#fff}
+.dlg-q{margin:18px 0}
+.dlg-label{font-size:14px;font-weight:650;margin-bottom:8px;line-height:1.55}
+.dlg-sub{font-size:12px;color:var(--muted);line-height:1.6;margin:0 0 8px}
+.dlg-text{margin-top:8px}
+#segmentDialog{max-width:min(520px,94vw)}
+#segmentDialog .dialog-body{padding:18px 16px 0}
+#segmentDialog h3{font-size:17px;margin:0 0 6px}
+#segmentDialog .dialog-actions{position:sticky;bottom:0;background:var(--card);padding:12px 0 14px;margin-top:6px;border-top:1px solid var(--line);flex-wrap:wrap}
+#segmentDialog .dialog-actions .btn{flex:1 1 auto}
+#segDlgExtra{flex:0 0 auto!important;margin-right:auto}
+.btn:disabled{opacity:.38}
+.seg-rating{display:flex;align-items:center;gap:8px;margin-top:9px;padding-top:9px;border-top:1px dashed var(--line2)}
+.seg-sum{flex:1;min-width:0;font-size:12px;line-height:1.6;display:flex;flex-wrap:wrap;gap:2px 10px;color:var(--ink2)}
+.seg-sum b{font-variant-numeric:tabular-nums}
+.seg-task{font-weight:700;color:var(--ink)}
+.seg-pred{color:var(--muted)}
+.seg-missing{color:var(--bad);font-weight:700}
+.seg-entry{font-size:11px;color:var(--muted);border:1px solid var(--line2);border-radius:999px;padding:0 7px}
+.v14-event [data-k="source"]{display:none}
+.finale{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px 4px;margin:0 0 14px;box-shadow:var(--shadow)}
+.finale-title{font-size:15px;font-weight:700}
+.finale-hint{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.55}
+.nap-confirm{display:flex;align-items:center;gap:10px;margin-top:9px;flex-wrap:wrap}
+.nap-confirm .hint{font-size:12px}
+.nap-confirm .pending{color:var(--warn);font-weight:650}
+.auto-hint{margin-top:7px;font-size:12px;line-height:1.5}
+.link-btn{border:0;background:none;color:var(--accent);font-size:12px;text-decoration:underline;padding:0 2px;min-height:32px;cursor:pointer}
+.win-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.win-grid>div{background:var(--soft);border-radius:12px;padding:9px 10px;min-width:0}
+.win-grid span{display:block;font-size:10px;color:var(--muted)}
+.win-grid strong{display:block;font-size:15px;margin-top:2px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.win-grid em{display:block;font-style:normal;font-size:10px;color:var(--muted);margin-top:2px;line-height:1.35;overflow-wrap:anywhere}
+.win-grid .hint{grid-column:1/-1}
+body.wake-card #v14Finale,body.wake-card:not(.wake-done) #segmentPanel:not(.running){display:none}
+#prevDayNotice .small-btn{min-height:40px}
+@media(max-width:380px){.win-grid{grid-template-columns:1fr 1fr}.chips.grid .chip{font-size:13px}}
+/* ==== v1.5：开新研究日、可点击提示、一键没学 ==== */
+#v15NewDay{border-color:rgba(233,180,108,.75)}
+#v15KeyBadge{background:rgba(233,180,108,.3);color:#fff;border-radius:999px;padding:2px 9px;align-self:flex-start}
+.validation li.v15-jump{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;padding:3px 0}
+.validation li.v15-jump::after{content:" ›";opacity:.6}
+.v15-jump-hint{font-size:11px;opacity:.75;margin-top:6px}
+.v15-flash{animation:v15flash 1.7s ease-out;border-radius:12px}
+@keyframes v15flash{0%{box-shadow:0 0 0 3px rgba(180,85,58,.55);background:rgba(233,180,108,.2)}100%{box-shadow:0 0 0 0 rgba(180,85,58,0);background:transparent}}
+.v15-quick .row{gap:8px;flex-wrap:wrap}
+.v15-quick .btn{flex:1 1 140px;min-height:44px;font-size:14px}
+.v15-open{display:flex;align-items:center;margin-top:8px;font-size:13px;line-height:1.4}
+.v15-later{font-size:12px;margin-top:8px;opacity:.85}
+/* ==== v1.5.1：回到顶部／到底部 ==== */
+.v151-scroll{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:calc(150px + env(safe-area-inset-bottom));z-index:55;display:flex;flex-direction:column;gap:8px}
+.v151-scroll button{width:40px;height:40px;border-radius:50%;border:1px solid #dfe4ed;background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(23,33,59,.14);font-size:18px;line-height:1;color:#17213b;padding:0}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="toprow">
+    <div class="brand"><h1>PLO 记录器</h1><p>主屏幕版 beta.10-pwa.1 · 协议 v1.5.1（12-20起）</p></div>
+    <div class="save-state" id="saveState">正在读取本机资料，尚未就绪</div>
+  </div>
+  <div class="date-strip" id="dateStrip">
+    <div class="research-date-field"><label for="researchDate">研究日期（主睡眠醒来的那天）</label><input type="date" id="researchDate"></div>
+    <div class="sequence-controls"><div class="day-summary"><label>研究序号</label><div class="day-box"><strong id="dayNumber">—</strong><span>Day</span></div></div><button class="small-btn" id="confirmDayNumber" type="button">确认／更正编号</button><button class="small-btn hidden" id="v15NewDay" type="button" title="同一天第二次整觉醒来时用">整觉醒来·开新研究日</button></div>
+    <span class="day-number-source" id="dayNumberSource">正在读取编号</span><span class="day-number-source hidden" id="v15KeyBadge"></span>
+  </div>
+  <div class="progress"><div id="progressBar"></div></div>
+</header>
+
+<main class="main">
+<div id="pwaStatus" class="notice info" role="status"><span id="pwaEntryStatus">正在准备本入口…</span><span id="pwaOfflineStatus">离线文件尚未确认</span><div id="pwaUpdateNotice" class="hidden">新版已准备好。请先保存并导出JSON，再完全关闭PLO后从图标重开；不会自动打断输入。</div></div>
+<div id="researchDayResumeNotice" class="notice info hidden" role="status"><div id="researchDayResumeText"></div><button id="startTodayResearchDay" class="btn" type="button" style="min-height:44px;width:100%;margin-top:8px">已主睡眠醒来 → 开始今日</button></div>
+  <div id="storageWarning" class="notice warn hidden" role="status"></div>
+<details class="panel" id="phoneHelp"><summary>主屏幕与本机备份</summary><p>先在Safari分享菜单中添加到主屏幕，再从PLO图标打开。请只在最终选定的主屏幕入口填写或导入；Safari与主屏幕资料不共享，换网址也不会自动带入记录。</p><p id="connectionHelp">正在检查离线文件…</p><p id="persistenceStatus">本机保存状态待检查；每天保留一份完整JSON。</p><button id="requestPersistence" class="small-btn" type="button">申请保留本机数据</button><p>程序网址只提供程序；记录在本机，不发送服务器。系统可能清理网站数据，添加图标和保留申请都不等于备份。请在“数据设置”导出完整JSON到你选择的本机位置；CSV供分析，不能替代完整JSON恢复。</p><p>新研究日编号只沿最近本人确认的记录建议，首次须本人确认；已有编号保留。研究日不在午夜自动切换。</p></details>
+<section class="tab active" id="tabDaily" data-tab="daily">
+  <div class="notice info"><strong>研究日不会在00:00自动切换。</strong>只有下一次主睡眠结束后，才把顶部日期改为新的醒来日期。APP会记住你最后确认的研究日。其余部分严格保留v1.1变量含义，不会把空白偷偷改成0、无或NA_s。</div>
+  <div id="weeklyGuessBox" class="guess-box"><div class="guess-q">主问题：造成我某种状态的内外条件是什么？各因素的权重如何？</div><div><b>本周我在猜：</b><span id="weeklyGuessText"></span><span id="weeklyGuessMeta" class="guess-meta"></span></div><button type="button" class="small-btn" id="editWeeklyGuess" style="min-height:40px;margin-top:6px">改这句</button><div id="weeklyGuessEditor" class="hidden" style="margin-top:6px"><input type="text" id="weeklyGuessInput" maxlength="80" placeholder="如果……就……（例：休息日上午被占掉，下午拖延就会到4分以上）" style="width:100%"><button type="button" class="small-btn" id="saveWeeklyGuess" style="min-height:40px;margin-top:6px">保存</button></div></div>
+  <button type="button" class="small-btn" id="wakeCardToggle" style="width:100%;min-height:44px;margin:4px 0 10px">起床卡：只看起床项</button>
+  <div id="prevDayNotice" class="notice hidden" role="status"></div>
+  <div id="segmentPanel" class="seg-panel hidden"><div id="segmentIdle"><button type="button" class="btn seg-start" id="segmentStart">▶ 开始一段学习</button><div class="seg-sub">开始前预测这一段会有多顺；结束时答 3 题流畅度、推进程度和是否完成。时间自动记，晚上不用补。</div></div><div id="segmentRunning" class="hidden"><div class="seg-live"><span class="seg-dot"></span><span id="segmentLabel"></span><strong id="segmentElapsed">0:00</strong></div><div class="seg-sub" id="segmentSince"></div><button type="button" class="btn accent" id="segmentEnd">■ 结束这一段</button></div></div>
+  <form id="dailyForm" novalidate>
+    <details class="section" open data-module="m1">
+      <summary><span class="mod">M1</span><span class="section-title">元数据</span><span class="timing">日终填</span><span class="chev">⌄</span></summary>
+      <div class="section-body">
+        <div class="section-intro">研究日从主睡眠结束到下一次主睡眠开始。跨 00:00 但尚未入睡的活动仍属于同一研究日。<span class="v15-only hidden"><br>主睡眠＝躺下时你认定“今天到此结束”的那一觉（夜班前预睡、眯一会儿不算）。隔天醒来点页面上方“整觉醒来 → 开始今日”；同一天第二次整觉醒来，点日期栏的“整觉醒来·开新研究日”。</span></div>
+        <div class="field"><div class="field-label">工作状态</div><div class="choice">
+          <label><input type="radio" name="m1.workStatus" value="夜班"><span>夜班</span></label><label><input type="radio" name="m1.workStatus" value="白班"><span>白班</span></label><label><input type="radio" name="m1.workStatus" value="休息"><span>休息</span></label><label><input type="radio" name="m1.workStatus" value="其他"><span>其他</span></label>
+        </div><div class="hint auto-hint v14-only" id="workStatusAutoHint"></div><button type="button" class="link-btn v14-cond hidden" id="workStatusResetAuto">恢复自动判断</button><input type="hidden" name="m1.workStatusSource"></div>
+        <div class="field"><div class="field-label">工作备注 <span class="optional">时间请用下面的“工作时段”</span></div><input type="text" name="m1.workNote" maxlength="40" placeholder="如：夜班后；临时调班"></div>
+        <details id="workPeriodModule" style="margin:12px 0"><summary style="font-size:14px;font-weight:650;min-height:44px;padding:10px 0;cursor:pointer">工作时段：上班、备班的起止时间</summary><p class="hint">备班分本单位、外单位；上班另记。<span class="v15-only hidden">开会、培训也算上班，写进这里。本单位备班＝待命：睡下时还在备班，就勾“睡下时还在备班”，结束时间醒来后在起床卡补。</span>可多段。跨午夜请明确结束日期，逐段时长自动算；不替代驾驶字段。按北京时间记录，没填完也可先存草稿。</p><div id="workPeriodList" class="repeat-list"></div><div class="row" style="flex-wrap:wrap;gap:6px;margin:8px 0"><button type="button" class="small-btn" data-add-work-type="上班" style="min-height:44px">＋上班</button><button type="button" class="small-btn" data-add-work-type="备班（本单位）" style="min-height:44px">＋本单位备班</button><button type="button" class="small-btn" data-add-work-type="备班（外单位）" style="min-height:44px">＋外单位备班</button><button type="button" id="addWorkPeriod" class="small-btn" style="min-height:44px">＋其他时段</button></div><div class="tpl v13-only">夜班、白班至少加一段“上班”；有备班就加备班时段。结束早于开始时，结束日期会自动改为次日，请核对。时间不用再写进备注。</div><div id="workPeriodSummary" class="hint" aria-live="polite"></div></details>
+        <div class="field"><div class="field-label">特殊情境</div><div class="choice">
+          <label><input type="radio" name="m1.special" value="无"><span>无</span></label><label><input type="radio" name="m1.special" value="工作"><span>工作</span></label><label><input type="radio" name="m1.special" value="健康"><span>健康</span></label><label><input type="radio" name="m1.special" value="家庭个人"><span>家庭个人</span></label><label><input type="radio" name="m1.special" value="学习考试"><span>学习考试</span></label><label><input type="radio" name="m1.special" value="出行"><span>出行</span></label><label><input type="radio" name="m1.special" value="其他"><span>其他</span></label>
+        </div><div class="anchor">同时满足“不寻常”和“可能明显影响全日”。判断捷径：一个月后看今天的数据，需要知道这件事才能正确解释吗？<span class="v14-only">备班不算特殊情境，只写在上面的“工作时段”里。</span></div></div>
+        <div class="field" id="specialSummaryField"><div class="field-label">情境摘要 <span class="optional">≤20字；选“无”时自动 NA_s</span></div><input type="text" name="m1.specialSummary" maxlength="20" placeholder="关键词"></div>
+        <div class="field"><div class="field-label">当天记录</div><div class="choice"><label><input type="radio" name="m1.sameDay" value="是"><span>是</span></label><label><input type="radio" name="m1.sameDay" value="否"><span>否（次日补填）</span></label></div></div>
+        <div class="field" id="burdenField"><div class="field-label">记录负担<span class="v12-tag v14-only">v1.4 全天最后打</span></div><div class="scale-choice" style="--cols:5">
+          <label><input type="radio" name="m1.burden" value="1"><span>1</span></label><label><input type="radio" name="m1.burden" value="2"><span>2</span></label><label><input type="radio" name="m1.burden" value="3"><span>3</span></label><label><input type="radio" name="m1.burden" value="4"><span>4</span></label><label><input type="radio" name="m1.burden" value="5"><span>5</span></label>
+        </div><div class="scale-anchors"><span>很轻</span><span>可接受</span><span>很重</span></div><input type="hidden" name="m1.burdenAt"></div><span id="burdenHome" hidden></span>
+      </div>
+    </details>
+
+    <details class="section" open data-module="m2">
+      <summary><span class="mod">M2</span><span class="section-title">睡眠</span><span class="timing">起床后30分钟内</span><span class="chev">⌄</span></summary>
+      <div class="section-body">
+        <div class="section-intro">主睡眠起止照手环 App 抄；无手环或明显误判时凭记忆并降低可信度。时长由程序派生，不手填。</div>
+        <div class="field"><div class="field-label">主睡眠记录状态</div><div class="choice"><label><input type="radio" name="m2.mainStatus" value="记录"><span>可记录起止</span></label><label class="na"><input type="radio" name="m2.mainStatus" value="NA_u"><span>NA_u 无法确定</span></label></div></div>
+        <div id="mainSleepTimes">
+          <div class="field"><div class="field-label">主睡眠 <span class="optional">结束日期=研究日期</span></div><div class="row"><select name="m2.mainStartOffset" class="w110"><option value="-1">前一日开始</option><option value="0">当日开始</option></select><input class="grow time-input" type="text" inputmode="numeric" maxlength="5" autocomplete="off" enterkeyhint="next" name="m2.mainStart" placeholder="2330" aria-label="主睡眠开始时间"><span class="sep">～</span><input class="grow time-input" type="text" inputmode="numeric" maxlength="5" autocomplete="off" enterkeyhint="done" name="m2.mainEnd" placeholder="0920" aria-label="主睡眠结束时间"></div><div class="hint time-help">直接输入4位数字：2330 → 23:30</div><div class="hint auto-hint v14-only" id="offsetAutoHint"></div><input type="hidden" name="m2.mainStartOffsetSource"></div>
+        </div>
+        <div class="field v14-cond hidden" id="calledInField"><div class="field-label">昨晚被叫班了吗<span class="v12-tag">v1.4新增</span><span class="optional">前晚备班与睡眠重叠时才问</span></div><div class="choice"><label><input type="radio" name="m2.calledIn" value="否"><span>没被叫</span></label><label><input type="radio" name="m2.calledIn" value="是"><span>被叫了</span></label></div><div class="row v14-cond hidden" id="calledInTimeRow" style="margin-top:8px"><input class="grow time-input" type="text" inputmode="numeric" maxlength="5" autocomplete="off" name="m2.calledInTime" placeholder="几点被叫，如 0320" aria-label="被叫班的时间"><label class="small-btn"><input type="checkbox" name="m2.calledInTimeUnknown" style="width:auto;margin-right:5px">记不清</label></div><div class="hint" id="calledInHint" style="margin-top:6px">被叫了就选“被叫了”，再把那段上班加到 M1 的工作时段。</div><button type="button" class="small-btn v14-cond hidden" id="calledInAddWork" style="margin-top:8px">＋ 把叫班加成一段“上班”</button><div class="v15-cond hidden" id="prevStandbyEndRow" style="margin-top:10px"><div class="field-label" style="font-size:13px">前一研究日的备班几点结束（交班）</div><div class="row"><input class="grow time-input" type="text" inputmode="numeric" maxlength="5" autocomplete="off" name="m2.prevStandbyEnd" placeholder="如 0800" aria-label="备班结束时间"><label class="small-btn"><input type="checkbox" name="m2.prevStandbyEndUnknown" style="width:auto;margin-right:5px">记不清</label></div></div></div>
+        <div class="field"><div class="field-label">睡眠备注 <span class="optional">无手环/误判/被叫班打断/睡前服药等</span></div><input type="text" name="m2.note" maxlength="40" placeholder="无则留空"></div>
+        <div class="field"><div class="field-label">补充睡眠 <span class="optional">无则不添加</span></div><div class="repeat-list" id="napList"></div><button type="button" class="small-btn" id="addNap">＋ 添加一段补充睡眠</button><div class="nap-confirm v14-only" id="napConfirmBox"><button type="button" class="small-btn" id="confirmNoNap">今天没补觉</button><span class="hint" id="napConfirmState"></span><input type="hidden" name="m2.napsConfirmed"></div></div>
+        <div class="field"><div class="field-label">睡眠质量</div><div class="scale-choice" style="--cols:4"><label><input type="radio" name="m2.quality" value="1"><span>1</span></label><label><input type="radio" name="m2.quality" value="2"><span>2</span></label><label><input type="radio" name="m2.quality" value="3"><span>3</span></label><label><input type="radio" name="m2.quality" value="4"><span>4</span></label></div><div class="scale-anchors"><span>很差</span><span>较差</span><span>较好</span><span>很好</span></div></div>
+        <div class="field"><div class="field-label">睡眠可信度</div><div class="scale-choice" style="--cols:5"><label><input type="radio" name="m2.confidence" value="1"><span>1</span></label><label><input type="radio" name="m2.confidence" value="2"><span>2</span></label><label><input type="radio" name="m2.confidence" value="3"><span>3</span></label><label><input type="radio" name="m2.confidence" value="4"><span>4</span></label><label><input type="radio" name="m2.confidence" value="5"><span>5</span></label></div><div class="scale-anchors"><span>低：主要凭回忆</span><span>高：照抄手环</span></div></div>
+        <div class="v12-only v12-group"><div class="section-intro">起床项（主睡眠醒来后30分钟内，和睡眠一起填）。<span class="pre-v15">夜班前的预睡（即使≥3小时）、被叫班打断且不足3小时的睡眠，醒来不算起床、不打分。</span><span class="v15-only hidden">主睡眠醒来就是起床，照常打分；被叫班打断的也照实打分。夜班前预睡、眯一会儿不算起床（记补充睡眠）。</span>忘了记选 NA_u，不事后补猜。<span class="v151-only hidden">醒来 3 小时后才第一次打的，程序自动记 NA_u。</span></div><input type="hidden" name="m2.wakeRatedAt"><div class="field"><div class="field-label">起床心情<span class="v12-tag">v1.2新增</span></div><div class="scale-choice" style="--cols:6"><label><input type="radio" name="m2.wakeMood" value="1"><span>1</span></label><label><input type="radio" name="m2.wakeMood" value="2"><span>2</span></label><label><input type="radio" name="m2.wakeMood" value="3"><span>3</span></label><label><input type="radio" name="m2.wakeMood" value="4"><span>4</span></label><label><input type="radio" name="m2.wakeMood" value="5"><span>5</span></label><label class="na"><input type="radio" name="m2.wakeMood" value="NA_u"><span>NA_u</span></label></div><div class="scale-anchors"><span>很差</span><span>一般</span><span>很好</span></div><div class="tpl">模板（此刻心情）：1 很差（明显难受、低落）／2 偏差／3 一般（不好不坏）／4 偏好／5 很好（明显愉快、轻松）。</div></div><div class="field"><div class="field-label">起床精力<span class="v12-tag">v1.2新增</span></div><div class="scale-choice" style="--cols:6"><label><input type="radio" name="m2.wakeEnergy" value="1"><span>1</span></label><label><input type="radio" name="m2.wakeEnergy" value="2"><span>2</span></label><label><input type="radio" name="m2.wakeEnergy" value="3"><span>3</span></label><label><input type="radio" name="m2.wakeEnergy" value="4"><span>4</span></label><label><input type="radio" name="m2.wakeEnergy" value="5"><span>5</span></label><label class="na"><input type="radio" name="m2.wakeEnergy" value="NA_u"><span>NA_u</span></label></div><div class="scale-anchors"><span>几乎没有</span><span>一般</span><span>非常充足</span></div><div class="tpl">模板（此刻可投入做事的精力）：1 几乎没有（只想躺着）／2 较少／3 一般（日常事做得动）／4 较足／5 非常充足（想做事、做得动）。</div></div><div class="field" id="predField"><div class="field-label">晨间预测拖延程度<span class="v12-tag">v1.2新增</span><span class="optional">属于 M7 元认知，起床时填</span></div><div class="scale-choice" style="--cols:7"><label><input type="radio" name="m7.predictedProcrastination" value="1"><span>1</span></label><label><input type="radio" name="m7.predictedProcrastination" value="2"><span>2</span></label><label><input type="radio" name="m7.predictedProcrastination" value="3"><span>3</span></label><label><input type="radio" name="m7.predictedProcrastination" value="4"><span>4</span></label><label><input type="radio" name="m7.predictedProcrastination" value="5"><span>5</span></label><label class="na"><input type="radio" name="m7.predictedProcrastination" value="NA_s"><span>NA_s</span></label><label class="na"><input type="radio" name="m7.predictedProcrastination" value="NA_u"><span>NA_u</span></label></div><div class="scale-anchors"><span>基本不拖</span><span>拖一半</span><span>几乎全拖</span></div><div class="tpl">预计今天对自己打算做的事会拖多少，锚点和晚上的“拖延程度”相同；凭第一感觉，不用想理由。预计今天没有打算做的事选 NA_s；忘了在起床时填选 NA_u（不事后补）。<span class="v13-only">只能在主睡眠结束后 3 小时内填，过时自动记 NA_u。</span><span class="v14-only">v1.4：预测针对上面写的“今天最想推进的一件事”；写了“无”就自动 NA_s。</span></div><input type="hidden" name="m7.predictedAt"></div><span id="predHome" hidden></span><div class="v13-only v12-group"><div class="section-intro">今天的任务（属于 M4 学习行为，和起床项一起填）。早上忘了，晚上照样补，程序会自动标出补填。</div><div class="field"><div class="field-label">今天最想推进的一件事<span class="v12-tag">v1.3新增</span><span class="optional">≤10字</span></div><input type="text" name="m4.todayTask" maxlength="20" placeholder="如：写 PLO 周复盘；没有就写“无”"><div class="tpl">写自己打算做的一件事（个人研究、投资、探索世界、其他），上班不算。没有就写“无”，下面两项自动记 NA_s。</div><div class="tpl v151-only hidden">看病、出行、调班、婚礼这类生活事务也不写在这里：有固定时刻的记进 M4 截止，占了时间的记进时间流失来源“生活”。</div><input type="hidden" name="m4.taskAt"></div><div class="field"><div class="field-label">想做程度<span class="v12-tag">v1.3新增</span><span class="optional">今天这件事，你有多想做？</span></div><div class="scale-choice" style="--cols:7"><label><input type="radio" name="m4.taskValue" value="1"><span>1</span></label><label><input type="radio" name="m4.taskValue" value="2"><span>2</span></label><label><input type="radio" name="m4.taskValue" value="3"><span>3</span></label><label><input type="radio" name="m4.taskValue" value="4"><span>4</span></label><label><input type="radio" name="m4.taskValue" value="5"><span>5</span></label><label class="na"><input type="radio" name="m4.taskValue" value="NA_s"><span>NA_s</span></label><label class="na"><input type="radio" name="m4.taskValue" value="NA_u"><span>NA_u</span></label></div><div class="scale-anchors"><span>完全不想做</span><span>无所谓</span><span>很想做</span></div><div class="tpl">1 排斥，不得不做／2 不太想／3 无所谓／4 比较想／5 很想做，一想到就有劲。只看想不想，不管做不做得动。记不清选 NA_u。</div></div><div class="field"><div class="field-label">把握<span class="v12-tag">v1.3新增</span><span class="optional">今天在这件事上，你觉得能做出多少进展？</span></div><div class="scale-choice" style="--cols:7"><label><input type="radio" name="m4.taskExpectancy" value="1"><span>1</span></label><label><input type="radio" name="m4.taskExpectancy" value="2"><span>2</span></label><label><input type="radio" name="m4.taskExpectancy" value="3"><span>3</span></label><label><input type="radio" name="m4.taskExpectancy" value="4"><span>4</span></label><label><input type="radio" name="m4.taskExpectancy" value="5"><span>5</span></label><label class="na"><input type="radio" name="m4.taskExpectancy" value="NA_s"><span>NA_s</span></label><label class="na"><input type="radio" name="m4.taskExpectancy" value="NA_u"><span>NA_u</span></label></div><div class="scale-anchors"><span>卡住了</span><span>一般</span><span>很有把握</span></div><div class="tpl">1 卡住，不知道从哪下手（比如这几周的工具建设）／2 较难推进／3 一般，大概知道方向／4 较有把握／5 知道下一步具体做什么。只看能不能推进，不管想不想做。记不清选 NA_u。</div></div><div class="field v14-only"><div class="field-label">还想推进的事<span class="v12-tag">v1.4新增</span><span class="optional">选填，最多两件</span></div><div class="row"><input type="text" name="m4.extraTask1" maxlength="20" placeholder="第二件（可空）"><input type="text" name="m4.extraTask2" maxlength="20" placeholder="第三件（可空）"></div><div class="tpl">开始计时时可以直接点选。不加也行。</div></div><span id="predSlot" hidden></span></div></div><div class="derived"><div class="metric"><div class="v" id="mainSleepDuration">—</div><div class="k">主睡眠时长（自动）</div></div><div class="metric"><div class="v" id="napDuration">—</div><div class="k">补充睡眠总时长（自动）</div></div><div class="metric v14-only"><div class="v" id="sleepWorkOverlap">—</div><div class="k" id="sleepWorkOverlapK">主睡眠与工作时段重叠（自动）</div></div></div>
+      </div>
+    </details>
+
+    <details class="section" open data-module="m3">
+      <summary><span class="mod">M3</span><span class="section-title">学习前状态</span><span class="timing">第一次学习前10分钟内</span><span class="chev">⌄</span></summary>
+      <div class="section-body">
+        <div class="section-intro">测的是临近学习启动的瞬时状态，不是全天感受。全天没学习=整块 NA_s；忘了填=NA_u；不许事后补评。<span class="patch-only"> 本版学习包含下方登记的<span class="scope-word">科研</span>活动；在第一段活动开始前10分钟内填写。</span></div>
+        <div class="field"><div class="field-label">模块状态</div><div class="choice"><label><input type="radio" name="m3.status" value="记录"><span>按时记录</span></label><label class="na"><input type="radio" name="m3.status" value="NA_s"><span>NA_s 全天未学</span></label><label class="na"><input type="radio" name="m3.status" value="NA_u"><span>NA_u 忘记填写</span></label></div></div>
+        <div id="m3Scores">
+          <div class="field"><div class="field-label">KSS 困倦</div><div class="scale-choice" style="--cols:9"><label><input type="radio" name="m3.kss" value="1"><span>1</span></label><label><input type="radio" name="m3.kss" value="2"><span>2</span></label><label><input type="radio" name="m3.kss" value="3"><span>3</span></label><label><input type="radio" name="m3.kss" value="4"><span>4</span></label><label><input type="radio" name="m3.kss" value="5"><span>5</span></label><label><input type="radio" name="m3.kss" value="6"><span>6</span></label><label><input type="radio" name="m3.kss" value="7"><span>7</span></label><label><input type="radio" name="m3.kss" value="8"><span>8</span></label><label><input type="radio" name="m3.kss" value="9"><span>9</span></label></div><div class="scale-anchors"><span>1 极清醒</span><span>5 中性</span><span>9 极困需对抗入睡</span></div></div>
+          <div class="field"><div class="field-label">恢复感</div><div class="scale-choice" style="--cols:5"><label><input type="radio" name="m3.recovery" value="1"><span>1</span></label><label><input type="radio" name="m3.recovery" value="2"><span>2</span></label><label><input type="radio" name="m3.recovery" value="3"><span>3</span></label><label><input type="radio" name="m3.recovery" value="4"><span>4</span></label><label><input type="radio" name="m3.recovery" value="5"><span>5</span></label></div><div class="scale-anchors"><span>1 完全未恢复</span><span>5 完全恢复</span></div></div>
+          <div class="field"><div class="field-label">主观活力</div><div class="scale-choice" style="--cols:5"><label><input type="radio" name="m3.vitality" value="1"><span>1</span></label><label><input type="radio" name="m3.vitality" value="2"><span>2</span></label><label><input type="radio" name="m3.vitality" value="3"><span>3</span></label><label><input type="radio" name="m3.vitality" value="4"><span>4</span></label><label><input type="radio" name="m3.vitality" value="5"><span>5</span></label></div><div class="scale-anchors"><span>1 几乎没有</span><span>5 非常充足</span></div></div>
+        </div>
+        <div class="auto-value">首次作答时间：<strong id="m3CapturedAt">尚未记录</strong></div>
+      </div>
+    </details>
+
+    <details class="section" open data-module="m4">
+      <summary><span class="mod">M4</span><span class="section-title">学习行为<span class="patch-only">与<span class="scope-word">科研</span>投入</span></span><span class="timing">事件随时记，其余日终</span><span class="chev">⌄</span></summary>
+      <div class="section-body">
+        <div class="section-intro patch-only" id="activityScopeHelp">原科目保留，新增科研类别。计划、可用时间与实际总时长都按学习＋科研统计；同一段只记一次。项目名写备注即可。</div>
+        <div class="field"><div class="field-label">是否制定计划学习时间</div><div class="choice"><label><input type="radio" name="m4.planStatus" value="有计划"><span>有计划</span></label><label class="na"><input type="radio" name="m4.planStatus" value="NA_s"><span>NA_s 没定时长</span></label></div></div>
+        <div class="field" id="planHoursField"><div class="field-label">计划学习时间 <span class="optional">小时；只填最后一版计划</span></div><input type="number" name="m4.planHours" min="0" max="24" step="0.25" inputmode="decimal" placeholder="如 6 或 3.5"></div>
+        <div class="pre-v14" id="firstAvailableBlock"><div class="field"><div class="field-label">第一次可学习时刻</div><div class="choice"><label><input type="radio" name="m4.firstAvailableStatus" value="时刻"><span>可记录时刻</span></label><label class="na"><input type="radio" name="m4.firstAvailableStatus" value="无机会"><span>无机会</span></label><label class="na"><input type="radio" name="m4.firstAvailableStatus" value="NA_u"><span>NA_u 记不清</span></label></div></div>
+        <div id="firstAvailableFields">
+          <div class="field"><div class="field-label">时刻 <span class="optional">开始做出学习动作的那一刻</span></div><div class="row"><select name="m4.firstAvailableOffset" class="w95"><option value="0">当天</option><option value="1">次日</option></select><input type="text" inputmode="numeric" maxlength="5" autocomplete="off" enterkeyhint="done" name="m4.firstAvailableTime" class="grow time-input" placeholder="如 0930" aria-label="第一次可学习时刻"><button type="button" class="small-btn" id="firstAvailableNow">现在</button></div><div class="hint time-help">输入0930或9:30均可</div></div>
+          <div class="field"><div class="field-label">自由备注 <span class="optional">心理状态/动作/外部打断</span></div><textarea name="m4.firstAvailableNote" maxlength="80" placeholder="如：放下手机立刻点；被电话打断约10分钟"></textarea></div>
+        </div>
+        <div class="anchor">“有空但不想学”不算；“想学但仍在上班/驾驶”也不算。第一次机会记录后不改写，外部强制打断&gt;5分钟只写备注。</div></div>
+        <div class="field v14-only" id="windowBlock"><div class="field-label">空闲窗口<span class="v12-tag">v1.4 自动推算</span><span class="optional">替代“第一次可学习时刻”</span></div><div class="win-grid" id="windowDisplay"></div><button type="button" class="link-btn" id="windowEditToggle" style="margin-top:6px">起点不对？手动改</button><div class="v14-cond hidden" id="windowEdit" style="margin-top:6px"><div class="row"><select name="m4.windowStartOverrideOffset" class="w95"><option value="0">当天</option><option value="1">次日</option></select><input class="grow time-input" type="text" inputmode="numeric" maxlength="5" autocomplete="off" name="m4.windowStartOverride" placeholder="起点，如 1030" aria-label="空闲窗口起点"></div><input type="text" name="m4.windowStartNote" maxlength="30" placeholder="为什么改（如：突发家事到 14:00）" style="margin-top:7px"><div class="hint">留空就用自动推算。</div></div><div class="tpl">起点＝主睡眠醒来后，第一次不在上班／备班的时刻；启动延迟＝当天第一段学习开始减起点；窗口长度＝起点到硬截止。都由时间自动算，不用手填。</div></div>
+        <div class="field"><div class="field-label">学习事件日志 <span class="optional">中断&gt;5分钟、换科目或活动类别均另起一段</span></div><div class="repeat-list" id="eventList"></div><button type="button" class="small-btn" id="addEvent">＋ 添加学习／项目段</button> <button type="button" class="small-btn project-only" id="manageProjects">管理项目</button></div>
+        <details class="project-only" id="projectManager" style="margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px">
+          <summary style="cursor:pointer;font-weight:600">自定义项目</summary>
+          <p class="hint">名称由你决定，例如投资研究、PLO、英语。改名用于今后选择；停用只从选项中隐藏。已有记录保留原名称。</p>
+          <div class="row"><input type="text" id="newProjectName" maxlength="40" class="grow" placeholder="输入项目名称" aria-label="新项目名称"><button type="button" class="small-btn" id="addProject">新增</button></div>
+          <div id="projectList" style="margin-top:10px"></div>
+        </details>
+        <div class="field v15-only hidden v15-quick" id="noStudyQuick"><div class="field-label">本段没学？一键填写<span class="v12-tag">v1.5</span></div><div class="row"><button type="button" class="btn outline" id="quickNoChance">没机会</button><button type="button" class="btn outline" id="quickNoStart">有机会没启动</button></div><div class="tpl pre-v151">本段＝这个研究日（两次整觉之间醒着的这一段）。<br>没机会：未学习原因、可学习时间 0、截止 NA_s、拖延 NA_s 一次填好；有工作时段时首要流失来源预填“工作”，可改。<br>有机会没启动：只记原因，拖延程度和可学习时间请自己打。<br>次要流失来源和学习可信度留给你自己点。</div><div class="tpl v151-only hidden">本段＝这个研究日（两次整觉之间醒着的这一段）。先看机会，再看打算：<br><b>没机会</b>：醒着的时间里没有连续 30 分钟以上、能学的空闲，或者环境不允许学（如外单位不让学）。一次填好原因、可学习时间 0、截止 NA_s、拖延 NA_s；有工作时段时首要流失来源预填“工作”，可改。<br><b>有机会没启动</b>：有连续 30 分钟以上的空闲、环境也允许，但没学。累了不想学、有人打扰但还能学，都算这一类（累记进时间流失来源“恢复”）。<br><b>拖延</b>：当时打算学才打 1–5；本来没打算学就是 NA_s（最想推进写“无”时自动预填，可改）。<br>例：20 点下班、23 点睡，中间累了不想学 → 有机会没启动，本来没打算学就拖延 NA_s；外单位不让学 → 没机会；同事在旁边但还能学 → 有机会没启动。<br>次要流失来源和学习可信度留给你自己点。</div><input type="hidden" name="m4.noStudyQuick"><input type="hidden" name="m4.noStudyQuickAt"></div>
+        <div class="field" id="noStudyField"><div class="field-label">全天未学习原因</div><div class="choice"><label><input type="radio" name="m4.noStudyReason" value="无机会"><span>无机会</span></label><label><input type="radio" name="m4.noStudyReason" value="有机会未启动"><span>有机会未启动</span></label><label class="pre-v14"><input type="radio" name="m4.noStudyReason" value="计划取消"><span>计划取消</span></label><label class="pre-v14"><input type="radio" name="m4.noStudyReason" value="健康突发"><span>健康突发</span></label><label><input type="radio" name="m4.noStudyReason" value="其他"><span>其他</span></label></div><input type="text" name="m4.noStudyNote" maxlength="20" placeholder="选“其他”时写关键词" style="margin-top:7px"></div>
+        <div class="field"><div class="field-label">可学习时间 <span class="optional">小时，0.5粒度</span></div><input type="number" name="m4.availableHours" min="0" max="30" step="0.5" inputmode="decimal" placeholder="现实能用于正式学习的总时长"></div><div class="field v13-only"><div class="field-label">截止<span class="v12-tag">v1.3新增</span><span class="optional">晚上填，看最长那段空闲</span></div><div class="choice"><label><input type="radio" name="m4.deadline" value="无"><span>无</span></label><label><input type="radio" name="m4.deadline" value="软截止"><span>软截止</span></label><label><input type="radio" name="m4.deadline" value="硬截止"><span>硬截止</span></label><label class="v15-only hidden"><input type="radio" name="m4.deadline" value="待命中"><span>待命中</span></label><label class="na"><input type="radio" name="m4.deadline" value="NA_s"><span>NA_s 没有空闲</span></label><label class="na"><input type="radio" name="m4.deadline" value="NA_u"><span>NA_u</span></label></div><div class="tpl pre-v14">今天空闲的时候，后面有没有卡着时间的事？<br>无：空闲之后没有安排，想做到几点都行。<br>软截止：只有自己定的时间（如“三点开始”“学到六点”），不做也没人管。<br>硬截止：别人定的、到点必须走的安排（上班、备班、约了人、要出门、接送家人）。<br>软硬都有选硬截止；一天几段空闲按最长那段填；全天没有空闲选 NA_s。</div><div class="tpl v14-only pre-v15">截止＝从这一刻起，你必须去做一件躲不开的事（包括准备和路上的时间）。<br>无：空闲之后没有躲不开的事。<br>软截止：自己定的收手时刻（如“学到六点”）。<br>硬截止：外部安排（上班、备班、约了人、要出门、接送家人）——填必须开始准备或动身的时刻，不是安排本身开始的时刻。<br>叫班事先不知道，不算截止。软硬都有选硬截止；一天几段空闲按最长那段；全天没有空闲选 NA_s。</div><div class="tpl v15-only hidden">截止＝从这一刻起，你必须去做一件躲不开的事（包括准备和路上的时间）。<br>无：空闲之后没有躲不开的事。<br>软截止：自己定的收手时刻（如“学到六点”）。<br>硬截止：外部安排（上班、外单位备班、约了人、要出门、接送家人）——填必须开始准备或动身的时刻。外单位备班要动身过去，算硬截止。<br>待命中：空闲之后接着就是本单位备班（待命），不知道几点会被叫。<br>叫班事先不知道，不算截止。几种都有，按“硬截止 ＞ 待命中 ＞ 软截止”选；一天几段空闲按最长那段；全天没有空闲选 NA_s。</div></div><div class="field v13-only hidden" id="deadlineTimeRow"><div class="field-label">截止时间 <span class="optional">卡着的那个时刻</span></div><div class="row"><input type="text" inputmode="numeric" maxlength="5" autocomplete="off" enterkeyhint="done" name="m4.deadlineTime" class="grow time-input" placeholder="如 1830" aria-label="截止时刻"><label class="small-btn"><input type="checkbox" name="m4.deadlineTimeUnknown" style="width:auto;margin-right:5px">NA_u 记不清</label></div><div class="tpl pre-v14">硬截止写必须走的时刻（如上班 1830）；软截止写自己定的时刻（如“三点开始”写 1500）。过了 0 点照写，如 0130。</div><div class="tpl v14-only">硬截止写开始准备或动身的时刻（上班 1830、提前 1 小时出门就写 1730）；软截止写自己定的时刻。过了 0 点照写，如 0130。</div></div><div class="field v15-cond hidden" id="deadlineKnownField"><div class="field-label">这个硬截止什么时候知道的<span class="v12-tag">v1.5新增</span></div><div class="choice"><label><input type="radio" name="m4.deadlineKnown" value="提前"><span>提前知道（醒来前就知道）</span></label><label><input type="radio" name="m4.deadlineKnown" value="当天"><span>当天才知道</span></label></div><div class="row v15-cond hidden" id="deadlineKnownTimeRow" style="margin-top:8px"><input class="grow time-input" type="text" inputmode="numeric" maxlength="5" autocomplete="off" name="m4.deadlineKnownTime" placeholder="几点知道的，如 1045" aria-label="得知截止的时刻"><label class="small-btn"><input type="checkbox" name="m4.deadlineKnownTimeUnknown" style="width:auto;margin-right:5px">记不清</label></div><div class="tpl">“当天才知道”＝醒来以后才得知这个安排（临时通知、临时改班）。</div></div>
+        <div class="field"><div class="field-label">时间流失来源（首要）</div><select name="m4.lossPrimary"><option value="">请选择</option><option value="工作">工作</option><option value="恢复">恢复</option><option value="生活">生活</option><option value="数字娱乐">数字娱乐</option><option value="启动失败">启动失败</option><option value="科研">科研</option><option value="无明显">无明显</option><option value="其他">其他</option></select></div>
+        <div class="hint patch-only">按计划进行的项目活动属于上面的投入，不自动算时间流失。“科研”归因原选项保留，仅在它挤占了另一项原定活动时选择，并备注背景。</div>
+        <div class="field"><div class="field-label">首要来源备注 <span class="optional">选“其他”时必填</span></div><input type="text" name="m4.lossPrimaryNote" maxlength="30" placeholder="如：情绪"></div>
+        <div class="field" id="lossSecondaryField"><div class="field-label">时间流失来源（次要） <span class="optional">不适用选 NA_s</span></div><select name="m4.lossSecondary"><option value="">请选择</option><option value="NA_s">NA_s</option><option value="工作">工作</option><option value="恢复">恢复</option><option value="生活">生活</option><option value="数字娱乐">数字娱乐</option><option value="启动失败">启动失败</option><option value="科研">科研</option><option value="无明显">无明显</option><option value="其他">其他</option></select><input type="text" name="m4.lossSecondaryNote" maxlength="30" placeholder="备注（可选）" style="margin-top:7px"></div>
+        <div class="field pre-v14" id="efficiencyLimitField"><div class="field-label">效率限制因素</div><select name="m4.efficiencyLimit"><option value="">请选择</option><option value="注意控制">注意控制</option><option value="理解加工">理解加工</option><option value="资源不足">资源不足</option><option value="情绪">情绪</option><option value="策略">策略</option><option value="规划">规划</option><option value="无明显">无明显</option><option value="其他">其他</option></select></div>
+        <div class="field v12-only"><div class="field-label">拖延程度<span class="v12-tag">v1.2新增</span><span class="optional">日终回顾今天</span></div><div class="scale-choice" style="--cols:6"><label><input type="radio" name="m4.procrastination" value="1"><span>1</span></label><label><input type="radio" name="m4.procrastination" value="2"><span>2</span></label><label><input type="radio" name="m4.procrastination" value="3"><span>3</span></label><label><input type="radio" name="m4.procrastination" value="4"><span>4</span></label><label><input type="radio" name="m4.procrastination" value="5"><span>5</span></label><label class="na"><input type="radio" name="m4.procrastination" value="NA_s"><span>NA_s</span></label></div><div class="scale-anchors"><span>基本没拖</span><span>拖一半</span><span>几乎全拖</span></div><div class="tpl">模板：1 基本没拖（按时开始、做得下去）／2 稍拖（拖了一会儿，但做了）／3 拖了一半左右／4 大部分拖掉或很晚才开始／5 几乎全拖掉。只算“自己打算做的事”被主动推迟（不开始，或中途放下去做别的）；外部打断、累得做不动、在做但效率低都不算。没有打算做的事选 NA_s。<span class="v13-only"><br>你的锚点：1 分像 11-16（回来就开工）；3 分像 11-20（做了一段，后面没接上）；5 分像 11-19（计划 7 小时，几乎没学）。</span></div></div><div class="field"><div class="field-label">学习可信度</div><div class="scale-choice" style="--cols:5"><label><input type="radio" name="m4.confidence" value="1"><span>1</span></label><label><input type="radio" name="m4.confidence" value="2"><span>2</span></label><label><input type="radio" name="m4.confidence" value="3"><span>3</span></label><label><input type="radio" name="m4.confidence" value="4"><span>4</span></label><label><input type="radio" name="m4.confidence" value="5"><span>5</span></label></div></div>
+        <div class="derived"><div class="metric"><div class="v" id="studyTotal">—</div><div class="k">实际总投入（自动）</div></div><div class="metric"><div class="v" id="studyEpisodes">—</div><div class="k">学习事件数（自动）</div></div><div class="metric"><div class="v" id="studyLongest">—</div><div class="k">最长连续学习（自动）</div></div><div class="metric"><div class="v" id="utilization">—</div><div class="k">时间利用率（自动）</div></div></div><div class="hint patch-only" id="studyBreakdown" style="margin-top:8px"></div><div class="hint v14-only" id="segmentSummaryLine" style="margin-top:6px"></div>
+      </div>
+    </details>
+
+    <details class="section" open data-module="m5">
+      <summary><span class="mod">M5</span><span class="section-title">情绪</span><span class="timing">日终回顾今天整体</span><span class="chev">⌄</span></summary>
+      <div class="section-body">
+        <div class="section-intro">1=几乎没有，2=较少，3=一般，4=较明显，5=非常明显。先过一遍解释，再按第一感觉作答。本版为中文日回顾改编。</div>
+        <div class="mood-grid" id="moodGrid"><div class="mood-item"><div class="mood-name">活跃</div><div class="mood-desc">有行动力、精力足</div><div class="scale-choice" style="--cols:5"><label><input type="radio" name="m5.active" value="1"><span>1</span></label><label><input type="radio" name="m5.active" value="2"><span>2</span></label><label><input type="radio" name="m5.active" value="3"><span>3</span></label><label><input type="radio" name="m5.active" value="4"><span>4</span></label><label><input type="radio" name="m5.active" value="5"><span>5</span></label></div></div><div class="mood-item"><div class="mood-name">警觉</div><div class="mood-desc">头脑清醒、反应快</div><div class="scale-choice" style="--cols:5"><label><input type="radio" name="m5.alert" value="1"><span>1</span></label><label><input type="radio" name="m5.alert" value="2"><span>2</span></label><label><input type="radio" name="m5.alert" value="3"><span>3</span></label><label><input type="radio" name="m5.alert" value="4"><span>4</span></label><label><input type="radio" name="m5.alert" value="5"><span>5</span></label></div></div><div class="mood-item"><div class="mood-name">专注</div><div class="mood-desc">注意力持续集中</div><div class="scale-choice" style="--cols:5"><label><input type="radio" name="m5.focus" value="1"><span>1</span></label><label><input type="radio" name="m5.focus" value="2"><span>2</span></label><label><input type="radio" name="m5.focus" value="3"><span>3</span></label><label><input type="radio" name="m5.focus" value="4"><span>4</span></label><label><input type="radio" name="m5.focus" value="5"><span>5</span></label></div></div><div class="mood-item"><div class="mood-name">坚定</div><div class="mood-desc">坚持目标不放弃</div><div class="scale-choice" style="--cols:5"><label><input type="radio" name="m5.determined" value="1"><span>1</span></label><label><input type="radio" name="m5.determined" value="2"><span>2</span></label><label><input type="radio" name="m5.determined" value="3"><span>3</span></label><label><input type="radio" name="m5.determined" value="4"><span>4</span></label><label><input type="radio" name="m5.determined" value="5"><span>5</span></label></div></div><div class="mood-item"><div class="mood-name">受鼓舞</div><div class="mood-desc">对目标有动力</div><div class="scale-choice" style="--cols:5"><label><input type="radio" name="m5.inspired" value="1"><span>1</span></label><label><input type="radio" name="m5.inspired" value="2"><span>2</span></label><label><input type="radio" name="m5.inspired" value="3"><span>3</span></label><label><input type="radio" name="m5.inspired" value="4"><span>4</span></label><label><input type="radio" name="m5.inspired" value="5"><span>5</span></label></div></div><div class="mood-item"><div class="mood-name">心烦</div><div class="mood-desc">烦恼、不舒服</div><div class="scale-choice" style="--cols:5"><label><input type="radio" name="m5.upset" value="1"><span>1</span></label><label><input type="radio" name="m5.upset" value="2"><span>2</span></label><label><input type="radio" name="m5.upset" value="3"><span>3</span></label><label><input type="radio" name="m5.upset" value="4"><span>4</span></label><label><input type="radio" name="m5.upset" value="5"><span>5</span></label></div></div><div class="mood-item"><div class="mood-name">敌意</div><div class="mood-desc">对人反感、敌对</div><div class="scale-choice" style="--cols:5"><label><input type="radio" name="m5.hostile" value="1"><span>1</span></label><label><input type="radio" name="m5.hostile" value="2"><span>2</span></label><label><input type="radio" name="m5.hostile" value="3"><span>3</span></label><label><input type="radio" name="m5.hostile" value="4"><span>4</span></label><label><input type="radio" name="m5.hostile" value="5"><span>5</span></label></div></div><div class="mood-item"><div class="mood-name">羞愧</div><div class="mood-desc">自责</div><div class="scale-choice" style="--cols:5"><label><input type="radio" name="m5.ashamed" value="1"><span>1</span></label><label><input type="radio" name="m5.ashamed" value="2"><span>2</span></label><label><input type="radio" name="m5.ashamed" value="3"><span>3</span></label><label><input type="radio" name="m5.ashamed" value="4"><span>4</span></label><label><input type="radio" name="m5.ashamed" value="5"><span>5</span></label></div></div><div class="mood-item"><div class="mood-name">紧张</div><div class="mood-desc">压力、焦虑</div><div class="scale-choice" style="--cols:5"><label><input type="radio" name="m5.nervous" value="1"><span>1</span></label><label><input type="radio" name="m5.nervous" value="2"><span>2</span></label><label><input type="radio" name="m5.nervous" value="3"><span>3</span></label><label><input type="radio" name="m5.nervous" value="4"><span>4</span></label><label><input type="radio" name="m5.nervous" value="5"><span>5</span></label></div></div><div class="mood-item"><div class="mood-name">害怕</div><div class="mood-desc">担忧、恐惧</div><div class="scale-choice" style="--cols:5"><label><input type="radio" name="m5.afraid" value="1"><span>1</span></label><label><input type="radio" name="m5.afraid" value="2"><span>2</span></label><label><input type="radio" name="m5.afraid" value="3"><span>3</span></label><label><input type="radio" name="m5.afraid" value="4"><span>4</span></label><label><input type="radio" name="m5.afraid" value="5"><span>5</span></label></div></div></div>
+        <div class="field"><div class="field-label">今日主要情绪 <span class="optional">≤10字，最先蹦出的词</span></div><input type="text" name="m5.mainEmotion" maxlength="10"></div>
+        <div class="field"><div class="field-label">主要原因 <span class="optional">≤20字</span></div><input type="text" name="m5.reason" maxlength="20"></div>
+        <div class="v12-only v12-group"><div class="field"><div class="field-label">今天心里挂着的事<span class="v12-tag">v1.2新增</span><span class="optional">≤20字；没有写“无”</span></div><input type="text" name="m5.currentConcern" maxlength="20" placeholder="如：离职要不要提，还没想好"><div class="tpl">模板：“事情（，现在的状态）”，写最占心的一件，最先想到的就写。例：离职要不要提，还没想好／和她的争执，没说开／无。和上面的“主要原因”可以相同：主要原因＝今天主要情绪由什么引起；挂着的事＝睡前还没放下、悬而未决的事，不管今天有没有引起情绪。</div></div><div class="field"><div class="field-label">睡前心情<span class="v12-tag">v1.2新增</span><span class="optional">下一次主睡眠入睡前</span></div><div class="scale-choice" style="--cols:6"><label><input type="radio" name="m5.bedMood" value="1"><span>1</span></label><label><input type="radio" name="m5.bedMood" value="2"><span>2</span></label><label><input type="radio" name="m5.bedMood" value="3"><span>3</span></label><label><input type="radio" name="m5.bedMood" value="4"><span>4</span></label><label><input type="radio" name="m5.bedMood" value="5"><span>5</span></label><label class="na"><input type="radio" name="m5.bedMood" value="NA_u"><span>NA_u</span></label></div><div class="scale-anchors"><span>很差</span><span>一般</span><span>很好</span></div><div class="tpl">模板（此刻心情）：1 很差（明显难受、低落）／2 偏差／3 一般（不好不坏）／4 偏好／5 很好（明显愉快、轻松）。次日补填时已无法当时评定，选 NA_u。</div></div><div class="field"><div class="field-label">睡前精力<span class="v12-tag">v1.2新增</span></div><div class="scale-choice" style="--cols:6"><label><input type="radio" name="m5.bedEnergy" value="1"><span>1</span></label><label><input type="radio" name="m5.bedEnergy" value="2"><span>2</span></label><label><input type="radio" name="m5.bedEnergy" value="3"><span>3</span></label><label><input type="radio" name="m5.bedEnergy" value="4"><span>4</span></label><label><input type="radio" name="m5.bedEnergy" value="5"><span>5</span></label><label class="na"><input type="radio" name="m5.bedEnergy" value="NA_u"><span>NA_u</span></label></div><div class="scale-anchors"><span>几乎没有</span><span>一般</span><span>非常充足</span></div><div class="tpl">模板（此刻可投入做事的精力）：1 几乎没有（只想躺着）／2 较少／3 一般（日常事做得动）／4 较足／5 非常充足（想做事、做得动）。次日补填选 NA_u。</div></div></div><div class="field"><div class="field-label">情绪可信度</div><div class="scale-choice" style="--cols:5"><label><input type="radio" name="m5.confidence" value="1"><span>1</span></label><label><input type="radio" name="m5.confidence" value="2"><span>2</span></label><label><input type="radio" name="m5.confidence" value="3"><span>3</span></label><label><input type="radio" name="m5.confidence" value="4"><span>4</span></label><label><input type="radio" name="m5.confidence" value="5"><span>5</span></label></div></div>
+      </div>
+    </details>
+
+    <details class="section" open data-module="m6">
+      <summary><span class="mod">M6</span><span class="section-title">工作与驾驶负荷</span><span class="timing">日终填</span><span class="chev">⌄</span></summary>
+      <div class="notice info" id="workDrivingMeaning" style="margin:12px 16px">备班时间不等于驾驶时间。驾驶只填本研究日实际驾驶：确实没有才填0；记不清或没填不算0。纯备班可填0，同一天备班又驾驶可填实际非0值。切换工作状态不会自动改写本模块；备班类别与时段暂写M1工作备注，工作负荷按实际工作暴露填写，无工作暴露才选NA_s。</div>
+      <div class="section-body">
+        <input type="hidden" name="m6.autoFilled"><div class="section-intro">驾驶时长只算方向盘时间。工作负荷评的是工作对时间的占用程度，并与自己通常工作日比较，不是疲劳感。</div>
+        <div class="field"><div class="field-label">驾驶总时长 <span class="optional">小时，0.5粒度；确实没驾驶写0</span></div><input type="number" name="m6.driveTotal" min="0" max="24" step="0.5" inputmode="decimal"></div>
+        <div class="field"><div class="field-label">最长连续驾驶 <span class="optional">中断≥15分钟重新计段</span></div><input type="number" name="m6.driveMax" min="0" max="24" step="0.5" inputmode="decimal"></div>
+        <div class="field"><div class="field-label">工作负荷</div><div class="scale-choice" style="--cols:6"><label class="na"><input type="radio" name="m6.workload" value="NA_s"><span>NA_s</span></label><label><input type="radio" name="m6.workload" value="1"><span>1</span></label><label><input type="radio" name="m6.workload" value="2"><span>2</span></label><label><input type="radio" name="m6.workload" value="3"><span>3</span></label><label><input type="radio" name="m6.workload" value="4"><span>4</span></label><label><input type="radio" name="m6.workload" value="5"><span>5</span></label></div><div class="scale-anchors"><span>1 极低</span><span>与自己平常工作日比</span><span>5 极高</span></div></div>
+      </div>
+    </details>
+
+    <details class="section" open data-module="m7">
+      <summary><span class="mod">M7</span><span class="section-title">元认知</span><span class="timing">全部日终回想</span><span class="chev">⌄</span></summary>
+      <div class="section-body">
+        <div class="section-intro pre-v14">学习中不用刻意监控自己。若自然觉察到效率下降，可在事件备注里顺手写一句，不强制。</div><div class="section-intro v14-only">v1.4：效率下降那六项已停用。每段学习结束时，3 题流畅度均分 ≤3 会自动追问“察觉到卡住了吗、做了什么”。</div>
+        <div class="field"><div class="field-label">制定学习计划</div><div class="choice"><label><input type="radio" name="m7.planned" value="是"><span>是</span></label><label><input type="radio" name="m7.planned" value="否"><span>否</span></label></div></div>
+        <div class="field" id="clarityField"><div class="field-label">计划清晰度</div><div class="scale-choice" style="--cols:5"><label><input type="radio" name="m7.clarity" value="1"><span>1</span></label><label><input type="radio" name="m7.clarity" value="2"><span>2</span></label><label><input type="radio" name="m7.clarity" value="3"><span>3</span></label><label><input type="radio" name="m7.clarity" value="4"><span>4</span></label><label><input type="radio" name="m7.clarity" value="5"><span>5</span></label></div></div>
+        <div class="pre-v14" id="dropBlock"><div class="field"><div class="field-label">效率明显下降时段</div><div class="choice"><label><input type="radio" name="m7.dropped" value="是"><span>是</span></label><label><input type="radio" name="m7.dropped" value="否"><span>否</span></label><label class="na"><input type="radio" name="m7.dropped" value="NA_s"><span>NA_s 未学习</span></label></div></div>
+        <div id="dropFields">
+          <div class="field"><div class="field-label">大概什么时候</div><div class="row"><input type="text" inputmode="numeric" maxlength="5" autocomplete="off" enterkeyhint="done" name="m7.dropTime" class="grow time-input" placeholder="如 1510" aria-label="效率下降时刻"><label class="small-btn"><input type="checkbox" name="m7.dropTimeUnknown" style="width:auto;margin-right:5px">NA_u 记不清</label></div></div>
+          <div class="field"><div class="field-label">原因清楚度</div><div class="scale-choice" style="--cols:5"><label><input type="radio" name="m7.causeClarity" value="1"><span>1</span></label><label><input type="radio" name="m7.causeClarity" value="2"><span>2</span></label><label><input type="radio" name="m7.causeClarity" value="3"><span>3</span></label><label><input type="radio" name="m7.causeClarity" value="4"><span>4</span></label><label><input type="radio" name="m7.causeClarity" value="5"><span>5</span></label></div><div class="scale-anchors"><span>1 完全不清楚</span><span>5 非常清楚</span></div></div>
+          <div class="field"><div class="field-label">效率下降后，是否尝试调整？</div><div class="choice"><label><input type="radio" name="m7.adjusted" value="是"><span>是</span></label><label><input type="radio" name="m7.adjusted" value="否"><span>否</span></label></div></div>
+          <div id="adjustFields"><div class="field"><div class="field-label">调整策略 <span class="optional">≤20字</span></div><input type="text" name="m7.strategy" maxlength="20" placeholder="如：休息10分钟；把任务拆小"></div><div class="field"><div class="field-label">调整后是否重新投入学习<span class="patch-only">／<span class="scope-word">科研</span></span>？</div><div class="choice"><label><input type="radio" name="m7.reentered" value="是"><span>是</span></label><label><input type="radio" name="m7.reentered" value="否"><span>否</span></label></div></div></div>
+        </div>
+        </div><div class="field pre-v14" id="obstacleField"><div class="field-label">最大障碍 <span class="optional">没有写“无”</span></div><input type="text" name="m7.obstacle" maxlength="24" placeholder="一个词组"></div><div class="field v14-only"><div class="field-label">今天的一句经过<span class="v12-tag">v1.4</span><span class="optional">选填；替代“最大障碍”</span></div><input type="text" name="m7.narrative" maxlength="40" placeholder="如：被突发的琐碎任务打断，下午没接上"><div class="tpl">写真实发生的事，不用归类，也不用找原因。没有就留空。</div></div>
+        <div class="field" id="satisfactionField"><div class="field-label">计划执行满意度</div><div class="scale-choice" style="--cols:5"><label><input type="radio" name="m7.satisfaction" value="1"><span>1</span></label><label><input type="radio" name="m7.satisfaction" value="2"><span>2</span></label><label><input type="radio" name="m7.satisfaction" value="3"><span>3</span></label><label><input type="radio" name="m7.satisfaction" value="4"><span>4</span></label><label><input type="radio" name="m7.satisfaction" value="5"><span>5</span></label></div></div>
+        <div class="field"><div class="field-label">元认知可信度</div><div class="scale-choice" style="--cols:5"><label><input type="radio" name="m7.confidence" value="1"><span>1</span></label><label><input type="radio" name="m7.confidence" value="2"><span>2</span></label><label><input type="radio" name="m7.confidence" value="3"><span>3</span></label><label><input type="radio" name="m7.confidence" value="4"><span>4</span></label><label><input type="radio" name="m7.confidence" value="5"><span>5</span></label></div></div>
+      </div>
+    </details>
+
+    <details class="section" open data-module="m8">
+      <summary><span class="mod">M8</span><span class="section-title">规则执行与主动调整</span><span class="timing">日终，如实记录</span><span class="chev">⌄</span></summary>
+      <div class="section-body">
+        <div class="section-intro">记录规则怎样执行、做过什么调整，不给一天的表现打总分。未执行、没有额外行动，也都是有效记录。</div>
+        <div class="field"><div class="field-label">手机规则执行情况 <span class="optional">沿用原规则</span></div><div class="hint" id="phoneRuleDescription"></div><div class="scale-choice" style="--cols:3;margin-top:8px"><label><input type="radio" name="m8.phoneRule" value="0"><span>0 未执行</span></label><label><input type="radio" name="m8.phoneRule" value="1"><span>1 部分</span></label><label><input type="radio" name="m8.phoneRule" value="2"><span>2 完全</span></label></div><div class="choice patch-only" style="margin-top:8px"><label class="na"><input type="radio" name="m8.phoneRule" value="NA_s"><span>NA_s 今天无学习／<span class="scope-word">科研</span></span></label><label class="na"><input type="radio" name="m8.phoneRule" value="NA_u"><span>NA_u 记不清</span></label></div><div class="hint" style="margin-top:6px">按既定规则选择；任务需要使用手机时也照实记录，背景可写在活动备注中。</div></div>
+        <div class="field"><div class="field-label">主睡眠参考线 <span class="optional">原“睡眠底线”，自动计算</span></div><div class="auto-value" id="sleepFloorDisplay">尚不能判定</div><input type="hidden" name="m8.sleepFloor"><div class="hint" style="margin-top:6px">沿用原管理阈值，不代表睡够或恢复充分；补觉单独记录。</div></div>
+        <div class="field"><div class="field-label">“如果……就……”计划执行情况 <span class="optional">原“执行意向”</span></div><div class="scale-choice" style="--cols:3"><label><input type="radio" name="m8.intention" value="0"><span>0 未制定</span></label><label><input type="radio" name="m8.intention" value="1"><span>1 制定未执行</span></label><label><input type="radio" name="m8.intention" value="2"><span>2 大部分/完全</span></label></div><div class="choice patch-only" style="margin-top:8px"><label class="na"><input type="radio" name="m8.intention" value="NA_s"><span>NA_s 有计划，但条件没发生</span></label><label class="na"><input type="radio" name="m8.intention" value="NA_u"><span>NA_u 记不清</span></label></div><div class="anchor">例如：“如果读论文遇到不懂的术语，我就先记下来，读完这段再查。”明确的触发条件＋对应行动才算计划。<span class="patch-only"> 今天条件未发生，就选“不适用”；有机会却未执行才选1。</span></div></div>
+        <div class="field"><div class="field-label">主动自我管理行为 <span class="optional">≤20字；没有保留“无”</span></div><div class="tpl v13-only">算：同时满足三条——自己决定的；为了调整自己（精力、情绪、注意力、作息、拖延）；今天真的做了。不算：本来每天就做的事、别人安排的事、只想没做的（想法写进 M5“心里挂着的事”或备忘录）、学习和项目本身（记在 M4）。例：手机放外屋一小时／拖不动先做 5 分钟／按周规则夜班后第二天不安排难事。</div><div class="row"><input type="text" name="m8.extra" class="grow" maxlength="20" placeholder="如：关闭通知；缩小任务；调整休息"><button type="button" class="small-btn" id="noExtraAction">填“无”</button></div><div class="hint" style="margin-top:6px">只记已登记规则之外的具体管理动作；没有就填“无”。</div></div>
+      </div>
+    </details>
+    <div class="finale v14-only" id="v14Finale"><div class="finale-title">收尾 · 全天最后填</div><div class="finale-hint">今天要填的都填完以后，最后给“记录负担”打分。它是改版护栏的依据：连续两周平均 ≥3，下一版必须删项。</div><span id="burdenSlot" hidden></span></div>
+  </form>
+
+  <div class="notice" id="recordProtocolNote" style="font-size:12px;margin-top:12px"></div><button type="button" class="small-btn hidden" id="useNewProtocol">本日启用自定义项目（保留原记录）</button><button type="button" class="small-btn hidden" id="useV12Protocol">本日启用协议 v1.2（保留原记录快照）</button>
+  <div id="validationBox" class="validation"></div>
+  <div class="action-row"><button class="btn" id="saveDay" type="button">正式保存本日</button><button class="btn accent" id="makeText" type="button">生成协议文本</button></div>
+  <div class="panel" id="rescuePanel"><h3>保留当前输入</h3><p>保存卡住时，点下面的按钮生成本页文字，再长按文字框，全选、复制到你自己的笔记。不经过文件保存接口；不是完整JSON备份。</p><button type="button" class="small-btn" id="rescueInput">显示当前输入文字</button><textarea id="rescueText" readonly hidden rows="12" style="width:100%;margin-top:10px;user-select:text;-webkit-user-select:text" aria-label="当前输入保全文字"></textarea></div>
+<div class="panel"><button id="dailyBackupJson" class="btn outline" type="button" style="width:100%">导出完整JSON备份</button><p class="hint">每天结束后保留一份；包含草稿、认知逐题、修改历史及设置。</p></div>
+<div class="panel hidden" id="textPanel"><h3 id="textPanelTitle">当前研究日协议文本</h3><div class="codebox" id="textOutput"></div><button class="btn outline" id="copyText" type="button" style="margin-top:10px;width:100%">复制文本</button></div>
+</section>
+
+<section class="tab" id="tabCog" data-tab="cog">
+  <div class="panel"><h2>认知测量</h2><p>词汇判断40题。下方状态测的是“认知测量前当下状态”，与M3学习前状态分开保存。逐题词项、顺序、反应、RT和页面中断均保留。</p>
+    <div class="field"><div class="field-label">归属研究日</div><input type="date" id="cogDate"></div>
+    <div class="field"><div class="field-label">KSS 困倦</div><div class="scale-choice" style="--cols:9" id="cogKss"><label><input type="radio" name="cog.kss" value="1"><span>1</span></label><label><input type="radio" name="cog.kss" value="2"><span>2</span></label><label><input type="radio" name="cog.kss" value="3"><span>3</span></label><label><input type="radio" name="cog.kss" value="4"><span>4</span></label><label><input type="radio" name="cog.kss" value="5"><span>5</span></label><label><input type="radio" name="cog.kss" value="6"><span>6</span></label><label><input type="radio" name="cog.kss" value="7"><span>7</span></label><label><input type="radio" name="cog.kss" value="8"><span>8</span></label><label><input type="radio" name="cog.kss" value="9"><span>9</span></label></div></div>
+    <div class="field"><div class="field-label">恢复感</div><div class="scale-choice" style="--cols:5" id="cogRec"><label><input type="radio" name="cog.recovery" value="1"><span>1</span></label><label><input type="radio" name="cog.recovery" value="2"><span>2</span></label><label><input type="radio" name="cog.recovery" value="3"><span>3</span></label><label><input type="radio" name="cog.recovery" value="4"><span>4</span></label><label><input type="radio" name="cog.recovery" value="5"><span>5</span></label></div></div>
+    <div class="field"><div class="field-label">主观活力</div><div class="scale-choice" style="--cols:5" id="cogVit"><label><input type="radio" name="cog.vitality" value="1"><span>1</span></label><label><input type="radio" name="cog.vitality" value="2"><span>2</span></label><label><input type="radio" name="cog.vitality" value="3"><span>3</span></label><label><input type="radio" name="cog.vitality" value="4"><span>4</span></label><label><input type="radio" name="cog.vitality" value="5"><span>5</span></label></div></div>
+    <div class="notice hidden" id="cogResumeNotice"></div>
+    <button class="btn" id="startCog" type="button" style="width:100%">开始测量</button>
+    <div class="hint" style="margin-top:9px">指导语：凭第一感觉判断是否认识。认识=能说出大致意思；不确定按“不认识”。速度优先，不要琢磨。</div>
+  </div>
+  <div class="panel"><h3>测量历史</h3><div id="cogHistory" class="history-list"></div></div>
+</section>
+
+<section class="tab" id="tabArchive" data-tab="archive">
+  <div class="panel"><h2>每日历史</h2><p>正式记录与未提交草稿分开保存；重复正式保存会留下旧版本，不会静默覆盖。</p><div id="dailyHistory" class="history-list"></div></div>
+  <div class="panel"><h2>研究日期更正</h2><p>仅用于整条记录填到了错误醒来日。迁移会同步更正关联认知场次；源记录和目标日期原记录都会先存入修改历史。</p>
+    <div class="row"><div class="field grow"><div class="field-label">误填日期</div><input type="date" id="correctDateFrom"></div><span class="sep">→</span><div class="field grow"><div class="field-label">正确研究日</div><input type="date" id="correctDateTo"></div></div>
+    <button type="button" class="btn outline" id="correctResearchDate" style="width:100%">检查并更正日期</button>
+  </div>
+  <div class="panel"><h2>每周归档质检</h2>
+    <div class="field"><div class="field-label">周结束日期</div><input type="date" id="weekEnd"></div>
+    <div class="row"><div class="field grow"><div class="field-label">总屏幕时间（h）</div><input type="number" id="weekScreen" min="0" max="168" step="0.1"></div><div class="field grow"><div class="field-label">娱乐/短视频（h）</div><input type="number" id="weekEntertainment" min="0" max="168" step="0.1"></div></div>
+    <div class="field"><div class="field-label">质检备注</div><textarea id="weekNote" maxlength="200" placeholder="外部比对、异常、规则变化等"></textarea></div>
+    <button type="button" class="btn" id="saveWeek" style="width:100%">保存本周归档</button><div id="weeklyHistory" class="history-list" style="margin-top:10px"></div>
+  </div>
+  <div class="panel"><h2>关键研究事件</h2><p>就业事件、协议阶段和APP版本是三条独立时间线。建议单独登记最后驾驶、停止上车、待岗、正式离职等节点。</p>
+    <div class="row"><input type="date" id="milestoneDate" class="grow" aria-label="事件日期"><input type="text" inputmode="numeric" maxlength="5" autocomplete="off" id="milestoneClock" class="w95 time-input" placeholder="如 2100" aria-label="事件时间"></div>
+    <div class="field"><select id="milestoneType"><option value="">选择类型</option><option>最后驾驶</option><option>停止上车</option><option>待岗开始</option><option>正式离职</option><option>协议阶段切换</option><option>采集工具切换</option><option>规则变更</option><option>研究日期更正</option><option>其他</option></select></div>
+    <div class="field"><input type="text" id="milestoneNote" maxlength="80" placeholder="事件说明"></div><button class="btn outline" type="button" id="saveMilestone" style="width:100%">登记事件</button><div id="milestoneHistory" class="history-list" style="margin-top:10px"></div>
+  </div>
+</section>
+
+<section class="tab" id="tabData" data-tab="data">
+  <div class="panel"><h2>备份与导出</h2><p>JSON用于完整恢复；CSV数据包用于R/Python/Excel分析。CSV包包含每日主表、睡眠段、学习事件、认知场次、认知逐题、周归档和研究事件。</p>
+    <div class="action-row"><button class="btn" id="exportJson" type="button">完整JSON备份</button><button class="btn accent" id="exportCsv" type="button">CSV数据包（ZIP）</button></div>
+    <label class="btn outline" style="display:flex;align-items:center;justify-content:center;cursor:pointer">导入JSON备份<input type="file" id="importJson" accept="application/json,.json" hidden></label>
+    <div class="hint" id="backupHint" style="margin-top:9px">尚无备份记录</div>
+  </div>
+  <div class="panel"><h2>研究设置</h2>
+    <div class="field"><div class="field-label">Day 1 日期（可不填，仅作参考）</div><input type="date" id="setDay1"></div>
+    <div class="field"><div class="field-label">当前协议阶段</div><select id="setPhase"><option>Phase 0 试运行</option><option>Phase 1 自然观察</option><option>Phase 2 干预</option><option>第二阶段 启动试运行</option><option>第二阶段 正式记录</option><option>其他</option></select></div>
+    <div class="field"><div class="field-label">当前就业阶段</div><select id="setEmployment"><option>在职</option><option>待岗</option><option>离职适应</option><option>脱产备考</option><option>在校</option><option>其他</option></select></div>
+    <div class="field"><div class="field-label">研究时区</div><select id="setTimezone"><option value="Asia/Shanghai">Asia/Shanghai（中国）</option><option value="local">跟随设备</option></select></div>
+    <label class="row" style="margin:12px 0;font-size:13px"><input type="checkbox" id="setAnchors" style="width:auto">显示锚点提示</label>
+    <label class="row" style="margin:12px 0;font-size:13px"><input type="checkbox" id="setCogResults" style="width:auto">认知测量后显示描述性结果</label>
+    <button type="button" class="btn" id="saveSettings" style="width:100%">保存设置</button>
+  </div>
+  <div class="panel"><h2>兼容与维护</h2><p>可尝试读取旧版页面在同一浏览器来源下留下的 `plo_days` 与 `plo_cog`。旧认知历史只有汇总值，会标记为 legacy，不会伪造逐题数据。</p>
+    <button type="button" class="btn" id="runSelfTest" style="width:100%;margin-bottom:10px">运行本机功能自检</button>
+    <button type="button" class="btn outline" id="migrateLegacy" style="width:100%">尝试迁移旧版浏览器数据</button>
+    <button type="button" class="btn danger" id="clearAll" style="width:100%;margin-top:10px">清空本APP全部数据</button>
+  </div>
+  <div class="panel"><h2>版本信息</h2><p id="versionInfo"></p><details><summary style="cursor:pointer;font-size:13px">本次改版说明</summary><p>协议 v1.5.1（冻结期口径修补，研究日 2026-12-20 起；题目、选项、编码不变）：没学先看机会（连续 30 分钟以上能学的空闲），再看打算，拖延只针对打算学的事；“最想推进”只写学习／研究项目；计划没定时长选 NA_s；起床心情和精力醒来 3 小时后才打的自动记 NA_u；主睡眠开始日期按起止时间自动判断；工作时段开始晚于保存时刻时提醒核对日期；右下角可回到顶部／到底部。</p><p>协议 v1.5（第二阶段正式记录·基线冻结至 2027-03-01，研究日 2026-12-08 起）：研究日＝两次整觉之间醒着的那一段，同一天可以有两个研究日（日期栏“整觉醒来·开新研究日”）；保存永不被拦，每次保存留一个版本；提示可点击跳到那一题；截止加“待命中”，硬截止加“什么时候知道的”；睡下时还在备班可以不填结束，醒来在起床卡补；M4 一键“本段没学”；工作时段默认接上一段；空闲窗口改为复盘时计算。冻结期内不增删改题目。</p><p>协议 v1.4（第二阶段正式记录，研究日锚定 2026-12-01 起）：学习用计时，每段开始前预测、结束时答 3 题流畅度＋推进程度＋是否完成，均分 ≤3 追问“察觉到卡住了吗”；工作状态、主睡眠开始日期、空闲窗口自动推算；补觉睡前确认；前晚备班与睡眠重叠时问是否被叫班；记录负担移到最后；停用第一次可学习时刻、效率限制因素、M7 效率下降六项和最大障碍（旧数据不动）。界面换了更柔和的配色，题目与编码不变。</p><p>协议 v1.3（第二阶段正式记录，研究日锚定 2026-11-23 起）：活动分类改为个人研究、投资、探索世界、其他；起床卡自动置顶；晨间预测限起床后 3 小时；工作时段移到 M1；休息日自动预填驾驶与负荷；M3、认知测量、手机规则、执行意向本阶段暂停。首日修订（beta.7-pwa.3）：起床卡加“今天最想推进的一件事、想做程度、把握”；M4 加截止（无／软／硬）与截止时间；拖延程度附本人锚点。</p><p>协议 v1.2（第二阶段启动·试运行）：M1—M8 与认知测量全部保留，原题不改；新增起床心情／精力、晨间预测拖延程度、拖延程度、今天心里挂着的事、睡前心情／精力，每项附填写模板。锚定日期在 2026-11-08 及以后的新研究日自动采用 v1.2，更早的记录保持 v1.1.2。</p><button type="button" class="small-btn" id="copyChangeLog">复制本次变更说明</button></details></div>
+</section>
+</main>
+
+<div class="v151-scroll" id="v151Scroll"><button type="button" id="v151Top" aria-label="回到顶部" title="回到顶部">↑</button><button type="button" id="v151Bottom" aria-label="到底部" title="到底部">↓</button></div>
+<nav class="bottom-nav" aria-label="主导航">
+  <button class="nav-btn active" data-target="daily"><b>✎</b><span>每日协议</span></button>
+  <button class="nav-btn" data-target="cog"><b>◉</b><span>认知测量</span></button>
+  <button class="nav-btn" data-target="archive"><b>▤</b><span>归档历史</span></button>
+  <button class="nav-btn" data-target="data"><b>⇩</b><span>数据设置</span></button>
+</nav>
+
+<div class="toast" id="toast"></div>
+<dialog id="messageDialog"><div class="dialog-body"><h3 id="dialogTitle">提示</h3><div id="dialogContent" style="font-size:12px;line-height:1.6"></div><div class="dialog-actions"><button class="btn outline" id="dialogCancel" type="button">取消</button><button class="btn" id="dialogOk" type="button">确定</button></div></div></dialog>
+<dialog id="segmentDialog"><div class="dialog-body"><h3 id="segDlgTitle"></h3><div id="segDlgBody"></div><div class="dialog-actions"><button class="btn ghost" id="segDlgExtra" type="button"></button><button class="btn outline" id="segDlgCancel" type="button">取消</button><button class="btn" id="segDlgOk" type="button">确定</button></div></div></dialog>
+<div class="cog-overlay" id="cogOverlay"><div class="cog-card" id="cogCard"></div></div>
+
+<script src="./app.js" defer></script>
+</body>
+</html>
